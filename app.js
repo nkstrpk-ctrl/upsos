@@ -67,8 +67,8 @@ function drawLive() {
   const real = wins.filter(w => GIFTS[w.g]), won = real.length >= 6;
   const list = won ? real : Object.keys(GIFTS).filter(g => !reserve?.out.includes(g)).sort((a, b) => GIFTS[b][1] - GIFTS[a][1]).slice(0, 24);
   const key = JSON.stringify([won, list, rate]); if (key === liveKey) return; liveKey = key;
-  const row = `<span class="tag">${won ? 'Выигрыши' : 'Можно выиграть'}</span>` + list.map(x => won ? `<span>${img(x.g)}${esc(mask(x.n))} <b>${nm(x.g)}</b></span>` : `<span>${img(x)}<b>${nm(x)}</b>${money(val(x))}</span>`).join('');
-  $('#live').innerHTML = `<div style="--t:${list.length * 3}s">${row}${row.replaceAll('<span', '<span aria-hidden="true"')}</div>`;
+  const row = list.map(x => won ? `<span>${img(x.g)}${esc(mask(x.n))} <b>${nm(x.g)}</b></span>` : `<span>${img(x)}<b>${nm(x)}</b>${money(val(x))}</span>`).join('');
+  $('#live').innerHTML = `<span class="tag">${won ? 'Выигрыши' : 'Можно выиграть'}</span><div><div style="--t:${list.length * 3}s">${row}${row.replaceAll('<span', '<span aria-hidden="true"')}</div></div>`;
 }
 function draw(top) { drawLive(); $('#main').innerHTML = VIEWS[tab](); chrome(); if (top) scrollTo(0, 0); }
 function go(t) { tab = VIEWS[t] ? t : 'cases'; if (location.hash.slice(1) !== tab) history.replaceState(null, '', '#' + tab); draw(true); }
