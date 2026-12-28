@@ -9,7 +9,7 @@ const back = c => Math.max(1, Math.round(c.price * BACK));
 const HALF_COLORS = ['#e2761b', '#c9303e', '#2f6fd6', '#1a9a8c', '#6a4bd0', '#c79a12', '#e0528c'];
 // Все цены и шансы при данном курсе. Возврат игрокам остаётся 80% при любом курсе.
 function game(rate) {
-  const stars = gram => Math.round(gram * GRAM_USD / rate), val = g => stars(GIFTS[g][1]);
+  const stars = gram => Math.round(gram * GRAM_USD / rate), val = g => stars(GIFTS[g][1]), low = g => stars(GIFTS[g][2]); // val: средняя цена, low: минимальная на рынке
   // Шансы: редкость падает с ценой подарка, а сумма подобрана так, что в среднем возвращается ровно 80% ставки.
   const build = (name, gram, gifts, color) => {
     const price = stars(gram), b = back({ price });
@@ -27,7 +27,7 @@ function game(rate) {
     return { name: nm(g), price, color: HALF_COLORS[i % 7], win: 1, gifts: [{ g, p: .5 }, { g: small, p: .5 }], main: g, side: [small], half: true };
   });
   const ALL = [...CASES, ...FIFTY];
-  return { rate, val, CASES, FIFTY, ALL, CHEAPEST: Math.min(...ALL.map(c => c.price)) };
+  return { rate, val, low, CASES, FIFTY, ALL, CHEAPEST: Math.min(...ALL.map(c => c.price)) };
 }
 
 // Один розыгрыш: null означает «без подарка»

@@ -1,18 +1,18 @@
-// Оценка подарков в TON: лист «Баланс», 28.12.2026. Для подарков на чёрном фоне взята минимальная цена коллекции.
+// Цены в TON на 28.12.2026: [название, средняя цена сделки за неделю, минимальная цена на рынке]. Источник: ygift.app
 const GIFTS = {
-  lootbag:['Loot Bag',208.9], lowrider:['Low Rider',119.8], voodoodoll:['Voodoo Doll',82.6], diamondring:['Diamond Ring',58.1],
-  toybear:['Toy Bear',48.9], rarebird:['Rare Bird',44.9], skystilettos:['Sky Stilettos',42.5], trappedheart:['Trapped Heart',29.7],
-  snoopcigar:['Snoop Cigar',25.9], valentinebox:['Valentine Box',23.7], crystalball:['Crystal Ball',22.7], recordplayer:['Record Player',21.7],
-  lovecandle:['Love Candle',20], bunnymuffin:['Bunny Muffin',16.5], berrybox:['Berry Box',16.2], hangingstar:['Hanging Star',15.7],
-  jinglebells:['Jingle Bells',15.6], mythmask:['Myth Mask',15.1], evileye:['Evil Eye',15], joyfulbundle:['Joyful Bundle',15],
-  snowglobe:['Snow Globe',13.5], jollychimp:['Jolly Chimp',13.3], santahat:['Santa Hat',12.9], lightsword:['Light Sword',12],
-  inputkey:['Input Key',10.7], gingercookie:['Ginger Cookie',10.1], snoopdogg:['Snoop Dogg',10], winterwreath:['Winter Wreath',9.79],
-  springbasket:['Spring Basket',9.77], swagbag:['Swag Bag',9.29], stellarrocket:['Stellar Rocket',8.27], victorymedal:['Victory Medal',7.96],
-  jesterhat:['Jester Hat',7.83], xmasstocking:['Xmas Stocking',7.81], candycane:['Candy Cane',7.8], easteregg:['Easter Egg',7.8],
-  hypnolollipop:['Hypno Lollipop',7.76], bigyear:['Big Year',7.75], moodpack:['Mood Pack',7.75], jackinthebox:['Jack-in-the-Box',7.73],
-  instantramen:['Instant Ramen',7.72], chillflame:['Chill Flame',7.7], happybrownie:['Happy Brownie',7.7], lolpop:['Lol Pop',7.7],
-  whipcupcake:['Whip Cupcake',7.7], lunarsnake:['Lunar Snake',7.65], snakebox:['Snake Box',7.64], poolfloat:['Pool Float',7.5],
-  icecream:['Ice Cream',7.47], vicecream:['Vice Cream',7.45], tamagadget:['Tama Gadget',6.89]
+  lootbag:['Loot Bag',256.21,207], lowrider:['Low Rider',136.22,119.29], voodoodoll:['Voodoo Doll',103.06,83.64], diamondring:['Diamond Ring',73.07,59.8],
+  toybear:['Toy Bear',60.42,49], rarebird:['Rare Bird',60.5,44.51], skystilettos:['Sky Stilettos',58.03,43.58], trappedheart:['Trapped Heart',34.22,30],
+  snoopcigar:['Snoop Cigar',32.26,27], valentinebox:['Valentine Box',28.56,24.04], crystalball:['Crystal Ball',27.06,23.01], recordplayer:['Record Player',27.31,22.92],
+  lovecandle:['Love Candle',24.95,20], bunnymuffin:['Bunny Muffin',21.25,17], berrybox:['Berry Box',19.03,17.19], hangingstar:['Hanging Star',22.7,17.37],
+  jinglebells:['Jingle Bells',20.81,15.77], mythmask:['Myth Mask',22.75,15.53], evileye:['Evil Eye',21.25,15], joyfulbundle:['Joyful Bundle',19.72,16.2],
+  snowglobe:['Snow Globe',18.66,14.69], jollychimp:['Jolly Chimp',19.25,13.73], santahat:['Santa Hat',15.75,13.62], lightsword:['Light Sword',15.59,13],
+  inputkey:['Input Key',17.22,10.87], gingercookie:['Ginger Cookie',13.07,10.79], snoopdogg:['Snoop Dogg',14.45,11], winterwreath:['Winter Wreath',12.23,10.15],
+  springbasket:['Spring Basket',17,10.47], swagbag:['Swag Bag',14.24,9.79], stellarrocket:['Stellar Rocket',14.79,8.89], victorymedal:['Victory Medal',13.83,8.31],
+  jesterhat:['Jester Hat',12.67,8.23], xmasstocking:['Xmas Stocking',9.09,8.28], candycane:['Candy Cane',9.45,8.48], easteregg:['Easter Egg',10.36,8.29],
+  hypnolollipop:['Hypno Lollipop',11.55,8.35], bigyear:['Big Year',9.38,8], moodpack:['Mood Pack',12.47,8.2], jackinthebox:['Jack-in-the-Box',9.97,8.28],
+  instantramen:['Instant Ramen',8.87,8], chillflame:['Chill Flame',9.04,7.92], happybrownie:['Happy Brownie',9.92,8.22], lolpop:['Lol Pop',9.35,8],
+  whipcupcake:['Whip Cupcake',9.5,8.29], lunarsnake:['Lunar Snake',8.76,8.27], snakebox:['Snake Box',8.69,7.8], poolfloat:['Pool Float',9.63,8],
+  icecream:['Ice Cream',10.82,8.28], vicecream:['Vice Cream',9.23,8], tamagadget:['Tama Gadget',11.75,8.29]
 };
 // Раздел: [название, цвет обложки, [кейс, цена в TON, 'главный подарок и остальные']]
 const SECTIONS = [
@@ -79,7 +79,7 @@ const BACKDROPS = [
 ];
 // Кейсы 50 на 50: [главный подарок, второй подарок]. Второй всегда дешевле кейса, а кейс дешевле главного.
 const PAIRS = [
-  ['joyfulbundle','tamagadget'],['evileye','vicecream'],['mythmask','icecream'],['jinglebells','poolfloat'],['hangingstar','snakebox'],
+  ['joyfulbundle','bigyear'],['evileye','vicecream'],['mythmask','icecream'],['jinglebells','poolfloat'],['hangingstar','snakebox'],
   ['berrybox','lunarsnake'],['bunnymuffin','whipcupcake'],['lovecandle','lolpop'],['recordplayer','instantramen'],['crystalball','chillflame'],
   ['valentinebox','happybrownie'],['snoopcigar','jackinthebox'],['trappedheart','easteregg'],['skystilettos','swagbag'],['rarebird','springbasket'],
   ['toybear','snoopdogg'],['diamondring','lightsword'],['voodoodoll','berrybox'],['lowrider','recordplayer'],['lootbag','skystilettos']
