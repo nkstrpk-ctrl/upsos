@@ -90,6 +90,7 @@ h3{font-size:16px;margin:20px 0 6px}
 .inv .t{padding:10px 12px 12px;font-weight:600}.inv small{display:block;color:var(--dim);font-weight:400;font-size:14px}
 .inv button{width:100%;min-height:44px;border-radius:14px;background:#2a2a2f;margin-top:8px;font-weight:600;font-size:15px}
 .rules p{max-width:62ch;margin:0 0 12px;color:#d9d9de}.rules h2{font-size:18px;margin:22px 0 8px}
+.rules-text{white-space:pre-line;color:var(--dim);line-height:1.45;margin:10px 0 18px}.lnk{background:none;border:0;padding:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
 .note{color:var(--dim);font-size:14px;margin:26px 0 0}
 #toast{position:fixed;left:50%;bottom:104px;translate:-50% 0;background:#fff;color:#000;border-radius:16px;padding:12px 18px;font-weight:600;z-index:20;max-width:calc(100% - 32px);opacity:0;pointer-events:none;transition:opacity .2s;border:0;margin:0;inset-block-start:auto}
 #toast{right:auto;width:fit-content;height:fit-content}#toast.on{opacity:1}
@@ -116,10 +117,12 @@ ol{margin:0 0 12px;padding-left:22px;color:#d9d9de}li{margin-bottom:6px}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="ton" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#1f8fe0"/><path d="M6.5 7.5h11L12 18z M12 7.5V18" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></symbol><symbol id="star" viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.2L12 18l-6.4 3.5L7 14.300 1.700 9.300l7.200-.9z" fill="#ffb21c" stroke="#d98200" stroke-width="1.200" stroke-linejoin="round"/></symbol></svg>
 <header><div class="wrap"><div class="logo" aria-label="UPSOS">UPS<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#ff4b33"/><path d="M14 14c0-2 3-2 3 .5s-3.500 4-6 2-2-7 2-8.500 9 1.500 9 6.500-4.500 8.500-9 8.500" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round"/></svg>S</div>
-<div class="bal"><button class="cur" id="cur" aria-label="Сменить валюту"></button><button id="add" aria-label="Пополнить баланс"><i>+</i></button></div></div></header>
+<div class="bal"><button class="cur" id="cur" aria-label="Пополнить баланс"></button><button id="add" aria-label="Пополнить баланс"><i>+</i></button></div></div></header>
 <main class="wrap" id="main"></main>
 <nav><div class="wrap" id="nav"></div></nav>
 <dialog id="dlg"></dialog><dialog id="pay"></dialog><dialog id="res"></dialog><div id="toast" popover="manual" role="status"></div>
+<script src="config.js"></script>
 <script src="data.js"></script>
+<script src="econ.js"></script>
 <script src="app.js"></script>
 </body></html>
