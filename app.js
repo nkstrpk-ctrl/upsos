@@ -58,7 +58,8 @@ const VIEWS = {
     <h2>Как это работает</h2><ol><li>Раз в день крутите бесплатный кейс и получаете подарок.</li><li>Два новых друга заходят по вашей ссылке, каждый пополняет баланс минимум на ${friendStars} звёзд.</li><li>На подарок можно сыграть в кейсах. Сразу вывести или продать его нельзя.</li><li>Всё, что вы на него выиграете, можно вывести.</li></ol><p>Ждут друзей: ${wait}. На каждый бесплатный подарок нужны два новых друга.</p>
     ${live ? '' : `<div class="demo"><b>Кнопки для проверки</b><p>В настоящем приложении их не будет.</p><button class="go alt" data-demof>Друг пополнил на ${friendStars} звёзд</button><button class="go alt" data-demot>Сбросить таймер кейса</button></div>`}</section>${note()}`; }
 };
-const note = () => live ? '<p class="note">18+. Цены подарков на 28.12.2026. <button class="lnk" data-rules>Правила</button></p>' : '<p class="note">18+. Демо-версия: баланс игровой, платежей и вывода нет. Цены подарков на 28.12.2026.</p>';
+const links = () => `<p class="links"><a href="https://t.me/${CHANNEL}" target="_blank" rel="noopener">Новости</a><a href="https://t.me/${SUPPORT}" target="_blank" rel="noopener">Поддержка</a></p>`;
+const note = () => links() + (live ? '<p class="note">18+. Цены подарков на 28.12.2026. <button class="lnk" data-rules>Правила</button></p>' : '<p class="note">18+. Демо-версия: баланс игровой, платежей и вывода нет. Цены подарков на 28.12.2026.</p>');
 function draw(top) { $('#main').innerHTML = VIEWS[tab](); chrome(); if (top) scrollTo(0, 0); }
 function go(t) { tab = VIEWS[t] ? t : 'cases'; if (location.hash.slice(1) !== tab) history.replaceState(null, '', '#' + tab); draw(true); }
 
@@ -229,6 +230,7 @@ if (TG) {
 }
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('close', tgBack));
 document.addEventListener('click', e => {
+  const l = e.target.closest('.links a'); if (l && TG) { e.preventDefault(); TG.openTelegramLink(l.href); return; }
   const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
   if (d.tab) go(d.tab);
   else if (d.case) openCase(+d.case);
