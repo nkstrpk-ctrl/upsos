@@ -19,7 +19,7 @@ function game(rate) {
     if (!(win > 0 && win < 1)) throw new Error(`Кейс «${name}»: при такой цене возврат 80% невозможен`);
     return { name, price, color, win, gifts: gifts.map((g, i) => ({ g, p: win * w[i] / sw })).sort((a, b) => val(b.g) - val(a.g)), main: gifts[0], side: gifts.slice(1, 5) };
   };
-  const CASES = SECTIONS.flatMap(([sec, color, list]) => list.map(([n, p, g]) => ({ ...build(n, p, g.split(' '), color), sec })));
+  const CASES = SECTIONS.flatMap(([sec, colors, list]) => list.map(([n, p, g, show, face], i) => ({ ...build(n, p, g.split(' '), colors[i]), sec, show: show.split(' '), face })));
   // 50/50: подарок выпадает всегда, главный или второй с равным шансом. Цена округляется вверх, поэтому возврат не выше 80%.
   const FIFTY = PAIRS.map(([g, small], i) => {
     const price = Math.ceil((val(g) + val(small)) / 2 / RTP);

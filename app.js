@@ -41,14 +41,24 @@ function chrome() {
   $('#cur').innerHTML = money(S.star);
   $('#nav').innerHTML = TABS.map(([k, t, p]) => `<button data-tab="${k}" ${k === tab ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24">${p}</svg>${t}${k === 'gifts' ? `<em>${S.inv.length || ''}</em>` : ''}</button>`).join('');
 }
-const card = c => `<button class="case ${sold(c) ? 'sold' : ''}" data-case="${ALL.indexOf(c)}"><span class="cover ${c.half ? 'half' : ''}">${c.half ? '<i></i>' : ''}${img(c.main, 'm')}${c.half ? img(c.side[0], 'n') : c.side.slice(0, 2).map((g, i) => img(g, 's s' + (i + 1))).join('')}</span><span class="foot"><b>${c.name}</b><span class="price">${money(c.price)}</span></span></button>`;
+const memo = f => { const m = {}; return k => m[k] ||= f(k); };
+const LOLLY = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200"><defs><radialGradient id="s" cx=".36" cy=".3" r=".78"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="C3" stop-opacity=".55"/></radialGradient></defs><circle r="98" fill="C1"/><path d="M0 0Q35.3 -49.4 98.0 0.0A98 98 0 0 1 92.1 33.5Q50.1 -34.4 0 0ZM0 0Q58.8 -15.1 75.1 63.0A98 98 0 0 1 49.0 84.9Q60.5 5.9 0 0ZM0 0Q54.8 26.2 17.0 96.5A98 98 0 0 1 -17.0 96.5Q42.5 43.4 0 0ZM0 0Q25.1 55.3 -49.0 84.9A98 98 0 0 1 -75.1 63.0Q4.7 60.6 0 0ZM0 0Q-16.3 58.5 -92.1 33.5A98 98 0 0 1 -98.0 0.0Q-35.3 49.4 0 0ZM0 0Q-50.1 34.4 -92.1 -33.5A98 98 0 0 1 -75.1 -63.0Q-58.8 15.1 0 0ZM0 0Q-60.5 -5.9 -49.0 -84.9A98 98 0 0 1 -17.0 -96.5Q-54.8 -26.2 0 0ZM0 0Q-42.5 -43.4 17.0 -96.5A98 98 0 0 1 49.0 -84.9Q-25.1 -55.3 0 0ZM0 0Q-4.7 -60.6 75.1 -63.0A98 98 0 0 1 92.1 -33.5Q16.3 -58.5 0 0Z" fill="C2"/><circle r="98" fill="url(#s)"/><path d="M-74-30A80 80 0 0 1-26-75" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".55"/></svg>';
+// Леденец под подарком в цвете кейса
+const lolly = memo(h => { const mix = (x, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * k + x * (1 - k)).toString(16).padStart(2, '0')).join(''); return `url("data:image/svg+xml,${encodeURIComponent(LOLLY.replaceAll('C1', h).replaceAll('C2', mix(0, .84)).replaceAll('C3', mix(0, .3)))}")`; });
+const card = c => `<button class="case ${sold(c) ? 'sold' : ''}" data-case="${ALL.indexOf(c)}" ${c.half ? '' : `style='--l:${lolly(c.color)};--c:${c.color}'`}><span class="cover ${c.half ? 'half' : ''}">${c.half ? '<i></i>' : ''}${img(c.face || c.main, 'm')}${c.face ? `<em>${EXTRA[c.face].split(' ').pop()} не выпадает</em>` : ''}${c.half ? img(c.side[0], 'n') : (c.face ? [c.main, ...c.side] : c.side).slice(0, 2).map((g, i) => img(g, 's s' + (i + 1))).join('')}</span><span class="foot"><b>${c.name}</b><span class="price">${money(c.price)}</span></span></button>`;
 
 const giftBar = () => `<div class="bar3"><button data-gifts="send"><svg viewBox="0 0 24 24"><path d="M12 4v12M6 11l6 6 6-6M4 21h16"/></svg>Прислать</button><button data-gifts="sell"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8zM8 9h.01"/></svg>Продать</button><button data-gifts="out"><svg viewBox="0 0 24 24"><path d="M12 17V4M6 10l6-6 6 6M4 21h16"/></svg>Вывести</button></div>`;
+// Фильтр кейсов по цене и тематике
+const PRICES = [['До 100', 0, 100], ['100–500', 100, 500], ['500–1000', 500, 1000], ['От 1000', 1000, Infinity]], flt = { price: null, secs: [], open: false };
+const caseList = () => {
+  const [, a, b] = PRICES[flt.price] || ['', 0, Infinity], l = SECTIONS.map(([s], i) => [s, flt.secs.length && !flt.secs.includes(i) ? [] : CASES.filter(c => c.sec === s && c.price >= a && c.price < b)]).filter(x => x[1].length);
+  return l.map(([s, cs]) => `<section><h2>${s}</h2><div class="grid">${cs.map(card).join('')}</div></section>`).join('') || '<div class="empty" style="padding:36px 0"><p>Таких кейсов нет.</p><button class="go alt" data-freset>Сбросить фильтр</button></div>';
+};
 const VIEWS = {
   cases: () => `<div class="top"><h1>Бесплатный кейс каждый день</h1><p>Подарок дороже $6 за двух друзей</p><button class="go white" data-free>${freeLeft() ? `Через <span data-left>${clock()}</span>` : 'Крутить'}</button><div class="lol">${img('snoopdogg').replace('<img', '<img style="width:54%;height:54%;left:10%;top:22%;rotate:-6deg"')}${img('springbasket').replace('<img', '<img style="width:38%;height:38%;left:48%;top:42%"')}</div></div>
     ${S.bonus ? `<p class="bonus">Ставка подарком: <b>${money(S.bonus)}.</b> Выберите любой кейс не дороже этой суммы.</p>` : ''}
-    <div class="chips">${SECTIONS.map(([s], i) => `<button data-sec="${i}" aria-pressed="${!i}">${s}</button>`).join('')}</div>
-    ${SECTIONS.map(([s], i) => `<section><h2 id="sec${i}">${s}</h2><div class="grid">${CASES.filter(c => c.sec === s).map(card).join('')}</div></section>`).join('')}${note()}`,
+    <details class="flt" ${flt.open ? 'open' : ''}><summary><svg viewBox="0 0 20 20"><path d="M2 5h16M5 10h10M8 15h4"/></svg>Фильтр<em>${(flt.price != null) + flt.secs.length || ''}</em></summary><div><b>Цена</b><p>${PRICES.map(([t], i) => `<button data-fp="${i}" aria-pressed="${flt.price === i}">${t}</button>`).join('')}</p><b>Тематика</b><p>${SECTIONS.map(([s], i) => `<button data-fs="${i}" aria-pressed="${flt.secs.includes(i)}">${s}</button>`).join('')}</p></div></details>
+    <div id="cases">${caseList()}</div>${note()}`,
   fifty: () => `<section><h2 style="font-size:26px;margin-top:20px">50 на 50</h2><p style="margin:0 0 16px;color:var(--dim)">Подарок выпадает всегда: либо главный, либо второй, который дешевле кейса.</p><div class="grid">${FIFTY.map(card).join('')}</div></section>${note()}`,
   gifts: () => S.inv.length ? `<section><h2 style="font-size:26px;margin-top:20px">Мои подарки</h2><p style="margin:0 0 16px;color:var(--dim)">${S.inv.length} шт. на ${money(S.inv.reduce((a, x) => a + (x.v ?? val(x.g)), 0))}</p>${giftBar()}<div class="grid">${S.inv.map((x, i) => `<div class="inv"><div class="pic" style="${bd(x.b)}">${img(x.g)}</div><div class="t">${nm(x.g)}<small>${x.free ? 'Бесплатный кейс' : x.dep ? 'Ваш подарок' : `Фон ${bdOf(x.b)[0]}`}</small>${x.free ? x.ready ? `<button data-stake="${i}" class="hot">Сыграть на него</button><small class="why">Вывести можно подарок, который на него выиграете</small>` : `<button data-tab="friends">Друзья: ${Math.min(S.friends, NEED)} из ${NEED}</button><small class="why">Откроется, когда ${NEED} друга пополнят баланс от ${friendStars} звёзд</small>` : x.held ? `<small class="why">Заявка на проверке. Подарок придёт, как только мы её подтвердим</small>` : x.status === 'out' ? `<small class="why">Ждёт передачи</small>${owner ? `<button data-owner>Написать @${owner}</button><small class="why">Отправьте любое сообщение, и подарок придёт сам</small>` : ''}` : `<button data-sell="${i}">Продать за ${money(x.v ?? val(x.g))}</button><button data-out="${i}">${x.dep ? 'Забрать обратно' : 'Вывести'}</button>${x.fee ? `<small class="why">Комиссия Telegram ${money(x.fee)}</small>` : ''}`}</div></div>`).join('')}</div></section>${note()}`
     : `${giftBar()}<div class="empty"><i class="lolly"></i><h2>Подарков пока нет</h2><p>Здесь появятся выигранные и присланные подарки.</p><button class="go" data-tab="cases" style="max-width:280px;margin:16px auto;color:#fff">К кейсам</button></div>`,
@@ -79,8 +89,11 @@ const lossCell = c => `<div class="cell back"><span><strong>${money(back(c))}</s
 const cell = (c, g) => g ? `<div class="cell">${img(g)}</div>` : lossCell(c);
 let cur, busy = false;
 const STEP = 142, WIN = 34;
-// Лента крутит честные случайные исходы: редкие подарки мелькают ровно так часто, как выпадают.
-function strip(c, g, done) { return Array.from({ length: WIN + 6 }, (_, i) => i === WIN && done ? cell(c, g) : cell(c, roll(c))).join(''); }
+// Лента: случайные исходы с настоящими шансами и примерно треть подарков «для красоты». Они в пунктире и никогда не стоят рядом с выигрышем, чтобы не казалось, что почти повезло.
+const deco = g => `<div class="cell show">${img(g)}</div>`;
+const near = i => Math.abs(i - WIN) < 2;
+function strip(c, g, done) { return Array.from({ length: WIN + 6 }, (_, i) => i === WIN && done ? cell(c, g) : c.show && !near(i) && (i === 1 || i === 3 || i !== 2 && rnd() < .35) ? deco(pick(c.show)) : cell(c, roll(c))).join(''); }
+const showNote = '<p class="shown"><i></i>В пунктире для красоты, не выпадают</p>';
 function center(i) { return $('.reel').clientWidth / 2 - (i * STEP + 66); }
 
 // Игрок вернулся в приложение: подарок мог уже прийти
@@ -88,11 +101,12 @@ document.addEventListener('visibilitychange', () => { if (live && !document.hidd
 function openCase(i) {
   cur = ALL[i]; const c = cur, p = c.price;
   $('#dlg').innerHTML = `<div class="dh"><button class="rb" data-close aria-label="Назад"><svg viewBox="0 0 20 20"><path d="M12.500 4L6.500 10l6 6"/></svg></button><h2>${c.name}</h2><span class="price">${money(p)}</span></div>
-   <div class="reel"><div class="strip">${strip(c)}</div></div>
-   <div class="pad"><button class="go" id="open"></button>
+   <div class="reel" ${c.half ? '' : `style='--l:${lolly(c.color)}'`}><div class="strip">${strip(c)}</div></div>
+   <div class="pad">${c.show ? showNote : ''}<button class="go" id="open"></button>
    <label class="chk"><input type="checkbox" id="fast" ${S.fast ? 'checked' : ''}>Открывать без прокрутки</label>
-   <h3>Что внутри</h3>${c.gifts.map((x, k) => `<div class="pr"><div class="cell">${img(x.g)}</div><div>${nm(x.g)}<small>${money(val(x.g))}${reserve ? reserve.out.includes(x.g) ? ', закончился' : '' : ', любой фон'}</small></div></div>`).join('')}
-   ${c.half ? '' : `<div class="pr"><div class="cell back"><svg class="ic" style="width:28px;height:28px"><use href="#star"/></svg></div><div>Без подарка<small>${money(back(c))} вернётся на баланс</small></div></div>`}</div>`;
+   <h3>Что может выпасть</h3>${c.gifts.map((x, k) => `<div class="pr"><div class="cell">${img(x.g)}</div><div>${nm(x.g)}<small>${money(val(x.g))}${reserve ? reserve.out.includes(x.g) ? ', закончился' : '' : ', любой фон'}</small></div></div>`).join('')}
+   ${c.half ? '' : `<div class="pr"><div class="cell back"><svg class="ic" style="width:28px;height:28px"><use href="#star"/></svg></div><div>Без подарка<small>${money(back(c))} вернётся на баланс</small></div></div>`}
+   ${c.show ? `<h3>Только для красоты</h3><div class="decos">${c.show.map(g => `<div>${deco(g)}<small>${EXTRA[g]}</small></div>`).join('')}</div>` : ''}</div>`;
   if (!$('#dlg').open) $('#dlg').showModal(); tgBack();
   $('#dlg').scrollTop = 0; $('.strip').style.transform = `translateX(${center(2)}px)`; label();
 }
@@ -134,13 +148,13 @@ async function spin(html) {
 // Бесплатный кейс
 const freeLeft = () => Math.max(0, S.last + DAY - Date.now());
 const clock = () => { const m = Math.ceil(freeLeft() / 6e4); return `${Math.floor(m / 60)} ч ${m % 60} мин`; };
-// В ленте крутятся все подарки, выпадает один из FREE; что именно выпадает, написано под кнопкой
-const freeStrip = g => Array.from({ length: WIN + 6 }, (_, i) => i === WIN && g ? cell(null, g) : cell(null, pick(Object.keys(GIFTS)))).join('');
+// Выпадает один из FREE, остальное в ленте для красоты и помечено
+const freeStrip = g => { const rest = [...Object.keys(GIFTS).filter(x => !FREE.includes(x)), ...Object.keys(EXTRA)]; return Array.from({ length: WIN + 6 }, (_, i) => i === WIN && g ? cell(null, g) : near(i) || i === 2 || rnd() < .4 ? cell(null, pick(FREE)) : deco(pick(rest))).join(''); };
 function openFree() {
   cur = null;
   $('#dlg').innerHTML = `<div class="dh"><button class="rb" data-close aria-label="Назад"><svg viewBox="0 0 20 20"><path d="M12.500 4L6.500 10l6 6"/></svg></button><h2>Бесплатный кейс</h2></div>
    <div class="reel"><div class="strip">${freeStrip()}</div></div>
-   <div class="pad"><button class="go" id="open"></button>
+   <div class="pad">${showNote}<button class="go" id="open"></button>
    <h3>Как забрать подарок</h3><ol><li>Пригласите двух друзей.</li><li>Каждый пополняет баланс минимум на ${friendStars} звёзд.</li><li>Сыграйте на подарок в кейсах. Выигрыш можно вывести, сам бесплатный подарок нельзя.</li></ol>
    <h3>Выпадает один из этих</h3>${FREE.map((g, k) => `<div class="pr"><div class="cell">${img(g)}</div><div>${nm(g)}<small>${money(val(g))}</small></div></div>`).join('')}</div>`;
   if (!$('#dlg').open) $('#dlg').showModal(); tgBack();
@@ -240,12 +254,16 @@ if (TG) {
   if (tgHas('7.7')) TG.disableVerticalSwipes(); // чтобы прокрутка вниз не закрывала приложение
 }
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('close', tgBack));
+function refilter() { flt.open = true; const y = scrollY; draw(); scrollTo(0, y); }
+document.addEventListener('toggle', e => { if (e.target.matches?.('.flt')) flt.open = e.target.open; }, true);
 document.addEventListener('click', e => {
   const l = e.target.closest('.links a'); if (l && TG) { e.preventDefault(); TG.openTelegramLink(l.href); return; }
   const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
   if (d.tab) go(d.tab);
   else if (d.case) openCase(+d.case);
-  else if (d.sec) { document.querySelectorAll('.chips button').forEach(x => x.setAttribute('aria-pressed', x === t)); $('#sec' + d.sec).scrollIntoView({ behavior: 'smooth' }); }
+  else if (d.fp) { flt.price = flt.price === +d.fp ? null : +d.fp; refilter(); }
+  else if (d.fs) { const i = +d.fs; flt.secs = flt.secs.includes(i) ? flt.secs.filter(x => x !== i) : [...flt.secs, i]; refilter(); }
+  else if ('freset' in d) { flt.price = null; flt.secs = []; refilter(); }
   else if (d.sell) sell(+d.sell);
   else if (d.out) withdraw(+d.out);
   else if ('owner' in d) TG.openTelegramLink(`https://t.me/${owner}?text=${encodeURIComponent($('#dlg').dataset.gifts ? 'Привет! Отправляю подарок в UPSOS' : 'Привет! Забираю подарок из UPSOS')}`);
