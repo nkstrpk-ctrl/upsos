@@ -21,7 +21,7 @@ header .wrap{display:flex;align-items:center;gap:10px;height:64px}
 .bal i{width:32px;height:32px;border-radius:50%;background:var(--hot);display:grid;place-items:center;font:700 20px/1 'Golos Text'}
 .cur{display:flex;align-items:center;gap:7px;height:42px}
 .ic{width:1.05em;height:1.05em;flex:none;vertical-align:-.16em}
-main{padding-bottom:120px}
+main.wrap{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 .top{margin:16px 0 4px;border-radius:24px;overflow:hidden;background:var(--hot);position:relative;min-height:176px;padding:20px 46% 20px 20px}
 .top h1{font-size:clamp(20px,5.2vw,28px)}
 .top p{margin:10px 0 0;font-weight:500}
