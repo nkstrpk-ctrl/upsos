@@ -27,6 +27,8 @@ const EXTRA = {
   cloverpin:'Clover Pin', hexpot:'Hex Pot', creamybowl:'Creamy Bowl', homemadecake:'Homemade Cake', timelessbook:'Timeless Book', deskcalendar:'Desk Calendar', starnotepad:'Star Notepad', spicedwine:'Spiced Wine',
   moneypot:'Money Pot', freshsocks:'Fresh Socks', petsnake:'Pet Snake', bdaycandle:'B-Day Candle', miragelamp:'Mirage Lamp'
 };
+// Другие расцветки подарков для ленты: сколько картинок вида имя-1.webp есть у коллекции
+const LOOKS = Object.fromEntries([...'berrybox bunnymuffin candycane cookieheart crystalball electricskull eternalrose evileye genielamp hangingstar heroichelmet hexpot homemadecake hypnolollipop jellybunny jinglebells jollychimp kissedfrog lolpop lootbag lovecandle lowrider nekohelmet perfumebottle poolfloat preciouspeach rarebird recordplayer santahat scaredcat skystilettos snowglobe snowmittens swisswatch tamagadget toybear trappedheart voodoodoll whipcupcake witchhat'.split(' ').map(g => [g, 2]), ...'diamondring durovscap icecream mythmask sakuraflower vicecream'.split(' ').map(g => [g, 1])]);
 // Тематика: [название, цвета кейсов одной гаммы, [кейс, цена в TON, 'главный подарок и остальные', 'только в ленте', обложка]]
 const SECTIONS = [
   ['Новый год',['#2f7fe0','#5aa9ee','#2a5fc0','#86c3f5','#3b4fae'],[

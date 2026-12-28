@@ -45,7 +45,7 @@ const memo = f => { const m = {}; return k => m[k] ||= f(k); };
 const LOLLY = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200"><defs><radialGradient id="s" cx=".36" cy=".3" r=".78"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="C3" stop-opacity=".55"/></radialGradient></defs><circle r="98" fill="C1"/><path d="M0 0Q35.3 -49.4 98.0 0.0A98 98 0 0 1 92.1 33.5Q50.1 -34.4 0 0ZM0 0Q58.8 -15.1 75.1 63.0A98 98 0 0 1 49.0 84.9Q60.5 5.9 0 0ZM0 0Q54.8 26.2 17.0 96.5A98 98 0 0 1 -17.0 96.5Q42.5 43.4 0 0ZM0 0Q25.1 55.3 -49.0 84.9A98 98 0 0 1 -75.1 63.0Q4.7 60.6 0 0ZM0 0Q-16.3 58.5 -92.1 33.5A98 98 0 0 1 -98.0 0.0Q-35.3 49.4 0 0ZM0 0Q-50.1 34.4 -92.1 -33.5A98 98 0 0 1 -75.1 -63.0Q-58.8 15.1 0 0ZM0 0Q-60.5 -5.9 -49.0 -84.9A98 98 0 0 1 -17.0 -96.5Q-54.8 -26.2 0 0ZM0 0Q-42.5 -43.4 17.0 -96.5A98 98 0 0 1 49.0 -84.9Q-25.1 -55.3 0 0ZM0 0Q-4.7 -60.6 75.1 -63.0A98 98 0 0 1 92.1 -33.5Q16.3 -58.5 0 0Z" fill="C2"/><circle r="98" fill="url(#s)"/><path d="M-74-30A80 80 0 0 1-26-75" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".55"/></svg>';
 // Леденец под подарком в цвете кейса
 const lolly = memo(h => { const mix = (x, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * k + x * (1 - k)).toString(16).padStart(2, '0')).join(''); return `url("data:image/svg+xml,${encodeURIComponent(LOLLY.replaceAll('C1', h).replaceAll('C2', mix(0, .84)).replaceAll('C3', mix(0, .3)))}")`; });
-const card = c => `<button class="case ${sold(c) ? 'sold' : ''}" data-case="${ALL.indexOf(c)}" ${c.half ? '' : `style='--l:${lolly(c.color)};--c:${c.color}'`}><span class="cover ${c.half ? 'half' : ''}">${c.half ? '<i></i>' : ''}${img(c.face || c.main, 'm')}${c.face ? `<em>${EXTRA[c.face].split(' ').pop()} не выпадает</em>` : ''}${c.half ? img(c.side[0], 'n') : (c.face ? [c.main, ...c.side] : c.side).slice(0, 2).map((g, i) => img(g, 's s' + (i + 1))).join('')}</span><span class="foot"><b>${c.name}</b><span class="price">${money(c.price)}</span></span></button>`;
+const card = c => `<button class="case ${sold(c) ? 'sold' : ''}" data-case="${ALL.indexOf(c)}" ${c.half ? '' : `style='--l:${lolly(c.color)};--c:${c.color}'`}><span class="cover ${c.half ? 'half' : ''}">${c.half ? '<i></i>' : ''}${img(c.face || c.main, 'm')}${c.face ? `<em>Приз: ${nm(c.main)}</em>` : ''}${c.half ? img(c.side[0], 'n') : (c.face ? [c.main, ...c.side] : c.side).slice(0, 2).map((g, i) => img(g, 's s' + (i + 1))).join('')}</span><span class="foot"><b>${c.name}</b><span class="price">${money(c.price)}</span></span></button>`;
 
 const giftBar = () => `<div class="bar3"><button data-gifts="send"><svg viewBox="0 0 24 24"><path d="M12 4v12M6 11l6 6 6-6M4 21h16"/></svg>Прислать</button><button data-gifts="sell"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8zM8 9h.01"/></svg>Продать</button><button data-gifts="out"><svg viewBox="0 0 24 24"><path d="M12 17V4M6 10l6-6 6 6M4 21h16"/></svg>Вывести</button></div>`;
 // Фильтр кейсов по цене и тематике
@@ -89,11 +89,14 @@ const lossCell = c => `<div class="cell back"><span><strong>${money(back(c))}</s
 const cell = (c, g) => g ? `<div class="cell">${img(g)}</div>` : lossCell(c);
 let cur, busy = false;
 const STEP = 142, WIN = 34;
-// Лента: случайные исходы с настоящими шансами и примерно треть подарков «для красоты». Они в пунктире и никогда не стоят рядом с выигрышем, чтобы не казалось, что почти повезло.
-const deco = g => `<div class="cell show">${img(g)}</div>`;
+// Лента: случайные исходы с настоящими шансами в разных расцветках и примерно половина подарков для красоты со всей тематики.
+// Подарки для красоты никогда не стоят рядом с выигрышем, чтобы не казалось, что почти повезло. Что выпадает на самом деле, написано над кнопкой.
+const look = g => { const n = Math.floor(rnd() * ((LOOKS[g] || 0) + 1)); return n ? `${g}-${n}` : g; };
 const near = i => Math.abs(i - WIN) < 2;
-function strip(c, g, done) { return Array.from({ length: WIN + 6 }, (_, i) => i === WIN && done ? cell(c, g) : c.show && !near(i) && (i === 1 || i === 3 || i !== 2 && rnd() < .35) ? deco(pick(c.show)) : cell(c, roll(c))).join(''); }
-const showNote = '<p class="shown"><i></i>В пунктире для красоты, не выпадают</p>';
+const extras = memo(sec => [...new Set(CASES.filter(c => c.sec === sec).flatMap(c => c.show))].filter(g => !g.startsWith('plushpepe')));
+const deco = c => pick(rnd() < .5 ? c.show : extras(c.sec));
+function strip(c, g, done) { return Array.from({ length: WIN + 6 }, (_, i) => { if (i === WIN && done) return cell(c, g); if (c.show && !near(i) && (i === 1 || i === 3 || i !== 2 && rnd() < .5)) return cell(c, look(deco(c))); const x = roll(c); return cell(c, x && look(x)); }).join(''); }
+const honest = c => `<p class="shown">Выпадает только то, что в списке ниже.${c?.face ? ` ${EXTRA[c.face]} в нём нет.` : ''}</p>`;
 function center(i) { return $('.reel').clientWidth / 2 - (i * STEP + 66); }
 
 // Игрок вернулся в приложение: подарок мог уже прийти
@@ -102,11 +105,10 @@ function openCase(i) {
   cur = ALL[i]; const c = cur, p = c.price;
   $('#dlg').innerHTML = `<div class="dh"><button class="rb" data-close aria-label="Назад"><svg viewBox="0 0 20 20"><path d="M12.500 4L6.500 10l6 6"/></svg></button><h2>${c.name}</h2><span class="price">${money(p)}</span></div>
    <div class="reel" ${c.half ? '' : `style='--l:${lolly(c.color)}'`}><div class="strip">${strip(c)}</div></div>
-   <div class="pad">${c.show ? showNote : ''}<button class="go" id="open"></button>
+   <div class="pad">${c.show ? honest(c) : ''}<button class="go" id="open"></button>
    <label class="chk"><input type="checkbox" id="fast" ${S.fast ? 'checked' : ''}>Открывать без прокрутки</label>
-   <h3>Что может выпасть</h3>${c.gifts.map((x, k) => `<div class="pr"><div class="cell">${img(x.g)}</div><div>${nm(x.g)}<small>${money(val(x.g))}${reserve ? reserve.out.includes(x.g) ? ', закончился' : '' : ', любой фон'}</small></div></div>`).join('')}
-   ${c.half ? '' : `<div class="pr"><div class="cell back"><svg class="ic" style="width:28px;height:28px"><use href="#star"/></svg></div><div>Без подарка<small>${money(back(c))} вернётся на баланс</small></div></div>`}
-   ${c.show ? `<h3>Только для красоты</h3><div class="decos">${c.show.map(g => `<div>${deco(g)}<small>${EXTRA[g]}</small></div>`).join('')}</div>` : ''}</div>`;
+   <h3>Что может выпасть</h3><p class="shown">Расцветка и фон могут отличаться от картинки.</p>${c.gifts.map((x, k) => `<div class="pr"><div class="cell">${img(x.g)}</div><div>${nm(x.g)}<small>${money(val(x.g))}${reserve ? reserve.out.includes(x.g) ? ', закончился' : '' : ''}</small></div></div>`).join('')}
+   ${c.half ? '' : `<div class="pr"><div class="cell back"><svg class="ic" style="width:28px;height:28px"><use href="#star"/></svg></div><div>Без подарка<small>${money(back(c))} вернётся на баланс</small></div></div>`}</div>`;
   if (!$('#dlg').open) $('#dlg').showModal(); tgBack();
   $('#dlg').scrollTop = 0; $('.strip').style.transform = `translateX(${center(2)}px)`; label();
 }
@@ -148,13 +150,13 @@ async function spin(html) {
 // Бесплатный кейс
 const freeLeft = () => Math.max(0, S.last + DAY - Date.now());
 const clock = () => { const m = Math.ceil(freeLeft() / 6e4); return `${Math.floor(m / 60)} ч ${m % 60} мин`; };
-// Выпадает один из FREE, остальное в ленте для красоты и помечено
-const freeStrip = g => { const rest = [...Object.keys(GIFTS).filter(x => !FREE.includes(x)), ...Object.keys(EXTRA)]; return Array.from({ length: WIN + 6 }, (_, i) => i === WIN && g ? cell(null, g) : near(i) || i === 2 || rnd() < .4 ? cell(null, pick(FREE)) : deco(pick(rest))).join(''); };
+// Выпадает один из FREE, остальное в ленте для красоты
+const freeStrip = g => { const rest = [...Object.keys(GIFTS).filter(x => !FREE.includes(x)), ...Object.keys(EXTRA)]; return Array.from({ length: WIN + 6 }, (_, i) => i === WIN && g ? cell(null, g) : near(i) || i === 2 || rnd() < .4 ? cell(null, look(pick(FREE))) : cell(null, look(pick(rest)))).join(''); };
 function openFree() {
   cur = null;
   $('#dlg').innerHTML = `<div class="dh"><button class="rb" data-close aria-label="Назад"><svg viewBox="0 0 20 20"><path d="M12.500 4L6.500 10l6 6"/></svg></button><h2>Бесплатный кейс</h2></div>
    <div class="reel"><div class="strip">${freeStrip()}</div></div>
-   <div class="pad">${showNote}<button class="go" id="open"></button>
+   <div class="pad">${honest()}<button class="go" id="open"></button>
    <h3>Как забрать подарок</h3><ol><li>Пригласите двух друзей.</li><li>Каждый пополняет баланс минимум на ${friendStars} звёзд.</li><li>Сыграйте на подарок в кейсах. Выигрыш можно вывести, сам бесплатный подарок нельзя.</li></ol>
    <h3>Выпадает один из этих</h3>${FREE.map((g, k) => `<div class="pr"><div class="cell">${img(g)}</div><div>${nm(g)}<small>${money(val(g))}</small></div></div>`).join('')}</div>`;
   if (!$('#dlg').open) $('#dlg').showModal(); tgBack();
