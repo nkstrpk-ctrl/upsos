@@ -16,12 +16,13 @@ async function call(act, body = {}) {
   let r, j;
   try { r = await fetch(`${API}/api/${act}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-init-data': TG.initData }, body: JSON.stringify(body) }); j = await r.json(); }
   catch { throw new Error('Нет связи с сервером, попробуйте ещё раз'); }
-  if (!r.ok) throw new Error(j.error || 'Сервер не ответил, попробуйте ещё раз');
+  if (!r.ok) throw Object.assign(new Error(j.error || 'Сервер не ответил, попробуйте ещё раз'), { sub: j.sub });
   if (j.live) { if (j.rate !== rate) { const i = cur ? ALL.indexOf(cur) : -1; setRate(j.rate); if (i >= 0) cur = ALL[i]; } S = { ...S, ...j.state }; ({ friendStars, minTopup, rules, me, reserve, owner, wins = [], buy: buyPct = 80 } = j); }
   return j;
 }
+const oops = e => e.sub ? openSub() : toast(e.message); // без подписки на канал вместо ошибки открывается приглашение
 // Одно действие за раз; ошибка сервера показывается игроку
-async function act(f) { if (busy) return; busy = true; try { return await f() ?? true; } catch (e) { toast(e.message); } finally { busy = false; if ($('#open')) label(); } }
+async function act(f) { if (busy) return; busy = true; try { return await f() ?? true; } catch (e) { oops(e); } finally { busy = false; if ($('#open')) label(); } }
 
 
 const money = n => `<svg class="ic"><use href="#star"/></svg>${n.toLocaleString('ru-RU')}`;
@@ -127,7 +128,7 @@ async function play() {
   busy = true; label(); let g, b, ret;
   if (live) {
     // Исход выбирает и записывает сервер, приложение только показывает его
-    try { ({ g, b, ret } = await call('play', { i: ALL.indexOf(c), name: c.name, price: p })); } catch (e) { busy = false; label(); toast(e.message); return; }
+    try { ({ g, b, ret } = await call('play', { i: ALL.indexOf(c), name: c.name, price: p })); } catch (e) { busy = false; label(); oops(e); return; }
   } else {
     g = roll(c); b = anyBd(); ret = g ? 0 : back(c);
     if (gift) S.bonus -= p; else S.star -= p;
@@ -167,7 +168,7 @@ async function playFree() {
   if (live && !S.accepted) { openRules(); return; }
   busy = true; label(); let g, b, x;
   if (live) {
-    try { ({ g, b } = await call('free')); } catch (e) { busy = false; label(); toast(e.message); return; }
+    try { ({ g, b } = await call('free')); } catch (e) { busy = false; label(); oops(e); return; }
     x = S.inv[0];
   } else {
     g = pick(FREE); b = anyBd(); x = { g, b, free: true };
@@ -246,6 +247,12 @@ function openRules() {
   $('#res').showModal(); tgBack();
 }
 
+// ---------- Подписка на канал ----------
+function openSub() {
+  $('#res').innerHTML = `<div class="pad"><h2>Подпишитесь на канал</h2><p>Кейсы открываются подписчикам @${CHANNEL}. Там новости и новые подарки.</p><button class="go" data-chan>Открыть канал</button><div class="row"><button class="go alt" data-subbed>Я подписался</button></div></div>`;
+  if (!$('#res').open) $('#res').showModal(); tgBack();
+}
+
 // ---------- Telegram ----------
 const tgHas = v => TG && TG.isVersionAtLeast(v);
 const topDialog = () => ['#res', '#pay', '#dlg'].map(s => $(s)).find(d => d.open);
@@ -269,6 +276,8 @@ document.addEventListener('click', e => {
   else if (d.sell) sell(+d.sell);
   else if (d.out) withdraw(+d.out);
   else if ('owner' in d) TG.openTelegramLink(`https://t.me/${owner}?text=${encodeURIComponent($('#dlg').dataset.gifts ? 'Привет! Отправляю подарок в UPSOS' : 'Привет! Забираю подарок из UPSOS')}`);
+  else if ('chan' in d) TG ? TG.openTelegramLink(`https://t.me/${CHANNEL}`) : open(`https://t.me/${CHANNEL}`);
+  else if ('subbed' in d) act(async () => { try { await call('sub'); } catch (e) { throw new Error(e.sub ? 'Пока не видим подписку. Подпишитесь и нажмите ещё раз' : e.message); } $('#res').close(); toast('Спасибо! Кейсы открыты'); });
   else if ('rules' in d) openRules();
   else if ('accept' in d) act(() => call('accept')).then(ok => { if (ok) { $('#res').close(); toast('Готово, можно играть'); } });
   else if ('close' in d) { if (!busy) $('#dlg').close(); }

@@ -189,7 +189,7 @@ let choosing = false;
 function chooseCase() { choosing = true; const l = ALL.filter(c => !sold(c)).sort((a, b) => a.price - b.price); $('#ctl').innerHTML = `<button class="go alt" data-bback>Назад к комнатам</button><h3>Какой кейс открываем</h3><div class="grid">${l.map(c => card(c).replace('data-case=', 'data-bcase=')).join('')}</div>`; }
 async function battleDo(act, body, price) {
   if (busy) return; if (price && S.star < price) return openPay(); busy = true; let j;
-  try { j = await call(act, body); } catch (e) { toast(e.message); } finally { busy = false; choosing = false; }
+  try { j = await call(act, body); } catch (e) { oops(e); } finally { busy = false; choosing = false; }
   if (!j || G !== 'battle') return; showBal(S.star); chrome();
   if (j.battle) { stage(duel(j.battle)); draw(); } if (j.battles) { room = j.battles.find(b => b.status === 'open' && b.mine)?.id || null; stage(''); drawBattles(j.battles); }
 }
@@ -255,7 +255,7 @@ document.addEventListener('input', e => {
 });
 go(location.hash.slice(1) || 'cases');
 // Сервер решает, кому открыта игра на звёзды. Остальные видят демо.
-if (API && TG) {
+if (API && TG && !DEMO) {
   const demo = S; S = { ...START, star: 0, fast: S.fast, accepted: false };
   call('state').then(j => { live = j.live; if (!live) S = demo; draw(); if ($('#open')) label(); if (live && !S.accepted) openRules(); })
     .catch(e => { S = demo; draw(); toast(e.message); });
