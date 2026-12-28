@@ -1,6 +1,9 @@
 const $ = s => document.querySelector(s);
 // Адрес сервера берётся из config.js. Без сервера или вне Telegram приложение работает как демо: баланс игровой и хранится в браузере.
 const TG = window.Telegram?.WebApp?.initData ? window.Telegram.WebApp : null;
+let rate, val, CASES, FIFTY, ALL, CHEAPEST;
+const setRate = r => ({ rate, val, CASES, FIFTY, ALL, CHEAPEST } = game(r));
+setRate(START_RATE);
 let live = false, friendStars = 50, minTopup = 50, rules = '', me = 0;
 // bonus: ставка подарком в звёздах; friends: друзья, выполнившие условие и ещё не зачтённые; last: время бесплатной прокрутки
 const START = { star: 10000, inv: [], fast: false, bonus: 0, friends: 0, last: 0, ops: [], debt: 0, accepted: true };
@@ -14,7 +17,7 @@ async function call(act, body = {}) {
   try { r = await fetch(`${API}/api/${act}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-init-data': TG.initData }, body: JSON.stringify(body) }); j = await r.json(); }
   catch { throw new Error('Нет связи с сервером, попробуйте ещё раз'); }
   if (!r.ok) throw new Error(j.error || 'Сервер не ответил, попробуйте ещё раз');
-  if (j.live) { S = { ...S, ...j.state }; ({ friendStars, minTopup, rules, me } = j); }
+  if (j.live) { if (j.rate !== rate) { const i = cur ? ALL.indexOf(cur) : -1; setRate(j.rate); if (i >= 0) cur = ALL[i]; } S = { ...S, ...j.state }; ({ friendStars, minTopup, rules, me } = j); }
   return j;
 }
 // Одно действие за раз; ошибка сервера показывается игроку
@@ -68,7 +71,7 @@ function openCase(i) {
    <div class="reel" style="--c:${c.color}"><div class="strip">${strip(c)}</div></div>
    <div class="pad"><button class="go" id="open"></button>
    <label class="chk"><input type="checkbox" id="fast" ${S.fast ? 'checked' : ''}>Открывать без прокрутки</label>
-   <h3>Что внутри</h3>${c.gifts.map((x, k) => `<div class="pr"><div class="cell" style="${bd((k * 5 + i) % BACKDROPS.length)}">${img(x.g)}</div><div>${nm(x.g)}<small>${money(val(x.g))}, любой фон, кроме чёрного</small></div></div>`).join('')}
+   <h3>Что внутри</h3>${c.gifts.map((x, k) => `<div class="pr"><div class="cell" style="${bd((k * 5 + i) % BACKDROPS.length)}">${img(x.g)}</div><div>${nm(x.g)}<small>${money(val(x.g))}, любой фон</small></div></div>`).join('')}
    ${c.half ? '' : `<div class="pr"><div class="cell back"><svg class="ic" style="width:28px;height:28px"><use href="#star"/></svg></div><div>Без подарка<small>${money(back(c))} вернётся на баланс</small></div></div>`}</div>`;
   if (!$('#dlg').open) $('#dlg').showModal(); tgBack();
   $('#dlg').scrollTop = 0; $('.strip').style.transform = `translateX(${center(2)}px)`; label();
