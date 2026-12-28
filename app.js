@@ -4,7 +4,7 @@ const TG = window.Telegram?.WebApp?.initData ? window.Telegram.WebApp : null;
 let rate, val, CASES, FIFTY, ALL, CHEAPEST;
 const setRate = r => ({ rate, val, CASES, FIFTY, ALL, CHEAPEST } = game(r));
 setRate(START_RATE);
-let live = false, friendStars = 50, minTopup = 50, rules = '', me = 0;
+let live = false, friendStars = 50, minTopup = 50, rules = '', me = 0, owner = '';
 // bonus: ставка подарком в звёздах; friends: друзья, выполнившие условие и ещё не зачтённые; last: время бесплатной прокрутки
 const START = { star: 10000, inv: [], fast: false, bonus: 0, friends: 0, last: 0, ops: [], debt: 0, accepted: true };
 let S = { ...START };
@@ -17,7 +17,7 @@ async function call(act, body = {}) {
   try { r = await fetch(`${API}/api/${act}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-init-data': TG.initData }, body: JSON.stringify(body) }); j = await r.json(); }
   catch { throw new Error('Нет связи с сервером, попробуйте ещё раз'); }
   if (!r.ok) throw new Error(j.error || 'Сервер не ответил, попробуйте ещё раз');
-  if (j.live) { if (j.rate !== rate) { const i = cur ? ALL.indexOf(cur) : -1; setRate(j.rate); if (i >= 0) cur = ALL[i]; } S = { ...S, ...j.state }; ({ friendStars, minTopup, rules, me } = j); }
+  if (j.live) { if (j.rate !== rate) { const i = cur ? ALL.indexOf(cur) : -1; setRate(j.rate); if (i >= 0) cur = ALL[i]; } S = { ...S, ...j.state }; ({ friendStars, minTopup, rules, me, reserve, owner } = j); }
   return j;
 }
 // Одно действие за раз; ошибка сервера показывается игроку
@@ -26,7 +26,13 @@ async function act(f) { if (busy) return; busy = true; try { return await f(); }
 
 const money = n => `<svg class="ic"><use href="#star"/></svg>${n.toLocaleString('ru-RU')}`;
 const img = (g, cls = '') => `<img src="img/${g}.webp" alt="" class="${cls}">`;
-const bd = i => `--a:${BACKDROPS[i][1]};--b:${BACKDROPS[i][2]}`;
+// Фон: номер из списка или сам фон настоящего подарка [название, центр, край]
+const bdOf = b => Array.isArray(b) ? b : BACKDROPS[b];
+const bd = b => { const [, x, y] = bdOf(b); return `--a:${x};--b:${y}`; };
+// Резерв приходит с сервера: чего сейчас нет и какие фоны есть. В ленте показываем только их.
+let reserve = null;
+const reelBd = () => reserve?.bds.length ? pick(reserve.bds) : anyBd();
+const sold = c => !!reserve && c.gifts.some(x => reserve.out.includes(x.g));
 
 let tab = 'cases', toastT;
 const TABS = [['cases', 'Кейсы', '<path d="M4 9h16v11H4zM4 9l2-5h12l2 5M10 12h4"/>'], ['fifty', '50 на 50', '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 8h6M12 13h7"/>'], ['gifts', 'Мои подарки', '<path d="M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7c-6 0-5-5-2-4 1.500.5 2 4 2 4s.5-3.500 2-4c3-1 4 4-2 4"/>'], ['friends', 'Друзья', '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-5 3-7 7-7s7 2 7 7M16 4.500a4 4 0 0 1 0 7M18.500 14.500c2.300.8 3.500 3 3.500 6.500"/>']];
@@ -36,7 +42,7 @@ function chrome() {
   $('#cur').innerHTML = money(S.star);
   $('#nav').innerHTML = TABS.map(([k, t, p]) => `<button data-tab="${k}" ${k === tab ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24">${p}</svg>${t}${k === 'gifts' ? `<em>${S.inv.length || ''}</em>` : ''}</button>`).join('');
 }
-const card = c => `<button class="case" data-case="${ALL.indexOf(c)}" style="--c:${c.color}"><span class="cover ${c.half ? 'half' : ''}">${img(c.main, 'm')}${c.half ? img(c.side[0], 'n') : c.side.map((g, i) => img(g, 's s' + (i + 1))).join('')}</span><span class="foot"><b>${c.name}</b><span class="price">${money(c.price)}</span></span></button>`;
+const card = c => `<button class="case ${sold(c) ? 'sold' : ''}" data-case="${ALL.indexOf(c)}" style="--c:${c.color}"><span class="cover ${c.half ? 'half' : ''}">${img(c.main, 'm')}${c.half ? img(c.side[0], 'n') : c.side.map((g, i) => img(g, 's s' + (i + 1))).join('')}</span><span class="foot"><b>${c.name}</b><span class="price">${money(c.price)}</span></span></button>`;
 
 const VIEWS = {
   cases: () => `<div class="top"><h1>Бесплатный кейс каждый день</h1><p>Подарок дороже $6 за двух друзей</p><button class="go white" data-free>${freeLeft() ? `Через <span data-left>${clock()}</span>` : 'Крутить'}</button>${img('inputkey').replace('<img', '<img style="width:33%;max-width:170px;right:6%;top:8%;rotate:8deg"')}${img('snoopdogg').replace('<img', '<img style="width:21%;max-width:115px;right:27%;bottom:5%;rotate:-8deg"')}${img('springbasket').replace('<img', '<img style="width:21%;max-width:115px;right:3%;bottom:5%"')}</div>
@@ -44,7 +50,7 @@ const VIEWS = {
     <div class="chips">${SECTIONS.map(([s], i) => `<button data-sec="${i}" aria-pressed="${!i}">${s}</button>`).join('')}</div>
     ${SECTIONS.map(([s], i) => `<section><h2 id="sec${i}">${s}</h2><div class="grid">${CASES.filter(c => c.sec === s).map(card).join('')}</div></section>`).join('')}${note()}`,
   fifty: () => `<section><h2 style="font-size:26px;margin-top:20px">50 на 50</h2><p style="margin:0 0 16px;color:var(--dim)">Подарок выпадает всегда: либо главный, либо второй, который дешевле кейса.</p><div class="grid">${FIFTY.map(card).join('')}</div></section>${note()}`,
-  gifts: () => S.inv.length ? `<section><h2 style="font-size:26px;margin-top:20px">Мои подарки</h2><p style="margin:0 0 16px;color:var(--dim)">${S.inv.length} шт. на ${money(S.inv.reduce((a, x) => a + val(x.g), 0))}</p><div class="grid">${S.inv.map((x, i) => `<div class="inv"><div class="pic" style="${bd(x.b)}">${img(x.g)}</div><div class="t">${nm(x.g)}<small>${x.free ? 'Бесплатный кейс' : `Фон ${BACKDROPS[x.b][0]}`}</small>${x.free ? x.ready ? `<button data-stake="${i}" class="hot">Сыграть на него</button><small class="why">Вывести можно подарок, который на него выиграете</small>` : `<button data-tab="friends">Друзья: ${Math.min(S.friends, NEED)} из ${NEED}</button><small class="why">Откроется, когда ${NEED} друга пополнят баланс от ${friendStars} звёзд</small>` : x.status === 'out' ? '<small class="why">Заявка на вывод принята, подарок скоро придёт вам в Telegram</small>' : `<button data-sell="${i}">Продать за ${money(val(x.g))}</button><button data-out="${i}">Вывести</button>`}</div></div>`).join('')}</div></section>${note()}`
+  gifts: () => S.inv.length ? `<section><h2 style="font-size:26px;margin-top:20px">Мои подарки</h2><p style="margin:0 0 16px;color:var(--dim)">${S.inv.length} шт. на ${money(S.inv.reduce((a, x) => a + val(x.g), 0))}</p><div class="grid">${S.inv.map((x, i) => `<div class="inv"><div class="pic" style="${bd(x.b)}">${img(x.g)}</div><div class="t">${nm(x.g)}<small>${x.free ? 'Бесплатный кейс' : `Фон ${bdOf(x.b)[0]}`}</small>${x.free ? x.ready ? `<button data-stake="${i}" class="hot">Сыграть на него</button><small class="why">Вывести можно подарок, который на него выиграете</small>` : `<button data-tab="friends">Друзья: ${Math.min(S.friends, NEED)} из ${NEED}</button><small class="why">Откроется, когда ${NEED} друга пополнят баланс от ${friendStars} звёзд</small>` : x.status === 'out' ? `<small class="why">Ждёт передачи</small>${owner ? `<button data-owner>Написать @${owner}</button><small class="why">Отправьте любое сообщение, и подарок придёт сам</small>` : ''}` : `<button data-sell="${i}">Продать за ${money(val(x.g))}</button><button data-out="${i}">Вывести</button>`}</div></div>`).join('')}</div></section>${note()}`
     : `<div class="empty">${img('snakebox')}<h2>Подарков пока нет</h2><p>Выигранные подарки появятся здесь.</p><button class="go" data-tab="cases" style="max-width:280px;margin:16px auto;color:#fff">К кейсам</button></div>`,
   friends: () => { const wait = S.inv.filter(x => x.free && !x.ready).length; return `<section class="rules"><h2 style="font-size:26px;margin:20px 0 6px">Друзья</h2><p>Пригласите двух друзей, и подарок из бесплатного кейса станет доступен.</p>
     <div class="slots">${[0, 1].map(i => `<div class="${S.friends > i ? 'on' : ''}"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.500"/><path d="M3.500 21c0-5 3.500-7.500 8.500-7.500s8.500 2.500 8.500 7.500"/></svg><b>${S.friends > i ? 'Пополнил' : 'Ждём друга'}</b><span>от ${friendStars} звёзд</span></div>`).join('')}</div>
@@ -58,20 +64,22 @@ function go(t) { tab = VIEWS[t] ? t : 'cases'; if (location.hash.slice(1) !== ta
 
 // При проигрыше в ленте видна сумма, которая вернётся на баланс
 const lossCell = c => `<div class="cell back"><span><strong>${money(back(c))}</strong>на баланс</span></div>`;
-const cell = (c, g, b = anyBd()) => g ? `<div class="cell" style="${bd(b)}">${img(g)}</div>` : lossCell(c);
+const cell = (c, g, b = reelBd()) => g ? `<div class="cell" style="${bd(b)}">${img(g)}</div>` : lossCell(c);
 let cur, busy = false;
 const STEP = 142, WIN = 34;
 // Лента крутит честные случайные исходы: редкие подарки мелькают ровно так часто, как выпадают.
 function strip(c, g, b, done) { return Array.from({ length: WIN + 6 }, (_, i) => i === WIN && done ? cell(c, g, b) : cell(c, roll(c))).join(''); }
 function center(i) { return $('.reel').clientWidth / 2 - (i * STEP + 66); }
 
+// Игрок вернулся в приложение: подарок мог уже прийти
+document.addEventListener('visibilitychange', () => { if (live && !document.hidden && !busy && tab === 'gifts') call('state').then(() => draw()).catch(() => {}); });
 function openCase(i) {
   cur = ALL[i]; const c = cur, p = c.price;
   $('#dlg').innerHTML = `<div class="dh"><button class="rb" data-close aria-label="Назад"><svg viewBox="0 0 20 20"><path d="M12.500 4L6.500 10l6 6"/></svg></button><h2>${c.name}</h2><span class="price">${money(p)}</span></div>
    <div class="reel" style="--c:${c.color}"><div class="strip">${strip(c)}</div></div>
    <div class="pad"><button class="go" id="open"></button>
    <label class="chk"><input type="checkbox" id="fast" ${S.fast ? 'checked' : ''}>Открывать без прокрутки</label>
-   <h3>Что внутри</h3>${c.gifts.map((x, k) => `<div class="pr"><div class="cell" style="${bd((k * 5 + i) % BACKDROPS.length)}">${img(x.g)}</div><div>${nm(x.g)}<small>${money(val(x.g))}, любой фон</small></div></div>`).join('')}
+   <h3>Что внутри</h3>${c.gifts.map((x, k) => `<div class="pr"><div class="cell" style="${bd((k * 5 + i) % BACKDROPS.length)}">${img(x.g)}</div><div>${nm(x.g)}<small>${money(val(x.g))}${reserve ? reserve.out.includes(x.g) ? ', закончился' : '' : ', любой фон'}</small></div></div>`).join('')}
    ${c.half ? '' : `<div class="pr"><div class="cell back"><svg class="ic" style="width:28px;height:28px"><use href="#star"/></svg></div><div>Без подарка<small>${money(back(c))} вернётся на баланс</small></div></div>`}</div>`;
   if (!$('#dlg').open) $('#dlg').showModal(); tgBack();
   $('#dlg').scrollTop = 0; $('.strip').style.transform = `translateX(${center(2)}px)`; label();
@@ -81,7 +89,7 @@ function label() {
   const b = $('#open'); if (!b) return;
   if (!cur) { b.disabled = busy || !!freeLeft(); b.innerHTML = busy ? 'Открываем' : freeLeft() ? `Следующий через <span data-left>${clock()}</span>` : 'Крутить бесплатно'; return; }
   const p = cur.price, ok = S.star >= p;
-  b.disabled = busy; b.innerHTML = busy ? 'Открываем' : byGift(cur) ? `Открыть за ставку подарком ${money(p)}` : ok ? `Открыть за ${money(p)}` : 'Пополнить баланс';
+  b.disabled = busy || sold(cur); b.innerHTML = busy ? 'Открываем' : sold(cur) ? 'Подарки закончились' : byGift(cur) ? `Открыть за ставку подарком ${money(p)}` : ok ? `Открыть за ${money(p)}` : 'Пополнить баланс';
 }
 async function play() {
   if (busy) return; if (!cur) return playFree();
@@ -151,7 +159,7 @@ async function stake(i) {
 setInterval(() => { document.querySelectorAll('[data-left]').forEach(e => { if (freeLeft()) e.textContent = clock(); else { draw(); label(); } }); }, 20000);
 
 function result(c, g, b, ret, p) {
-  $('#res').innerHTML = g ? `<div class="big" style="${bd(b)}">${img(g)}</div><div class="pad"><h2>${nm(g)}</h2><p>Фон ${BACKDROPS[b][0]}, цена ${money(val(g))}</p><button class="go" data-ok>Забрать</button><div class="row"><button class="go alt" data-sellnow>Продать</button><button class="go alt" data-again>Ещё раз</button></div></div>`
+  $('#res').innerHTML = g ? `<div class="big" style="${bd(b)}">${img(g)}</div><div class="pad"><h2>${nm(g)}</h2><p>Фон ${bdOf(b)[0]}, цена ${money(val(g))}</p><button class="go" data-ok>Забрать</button><div class="row"><button class="go alt" data-sellnow>Продать</button><button class="go alt" data-again>Ещё раз</button></div></div>`
     : `<div class="big" style="--a:#3a3a41;--b:#1c1c20"><span class="disp">${money(ret)}</span></div><div class="pad"><h2>Без подарка</h2><p>Эта сумма вернулась на баланс</p><button class="go" data-ok>Понятно</button><div class="row"><button class="go alt" data-again>Ещё раз за ${money(p)}</button></div></div>`;
   $('#res').showModal(); tgBack();
 }
@@ -162,8 +170,8 @@ async function sell(i) {
 async function withdraw(i) {
   const x = S.inv[i];
   if (!live) return toast('В демо-версии вывода нет');
-  if (!await act(() => call('withdraw', { id: x.id }))) return;
-  draw(); toast('Заявка принята');
+  const j = await act(() => call('withdraw', { id: x.id })); if (!j) return;
+  draw(); toast(j.sent ? `${nm(x.g)} передан вам в Telegram` : j.sent === false ? `Напишите @${owner}, и подарок придёт` : 'Заявка принята');
 }
 
 // ---------- Пополнение ----------
@@ -227,6 +235,7 @@ document.addEventListener('click', e => {
   else if (d.sec) { document.querySelectorAll('.chips button').forEach(x => x.setAttribute('aria-pressed', x === t)); $('#sec' + d.sec).scrollIntoView({ behavior: 'smooth' }); }
   else if (d.sell) sell(+d.sell);
   else if (d.out) withdraw(+d.out);
+  else if ('owner' in d) TG.openTelegramLink(`https://t.me/${owner}?text=${encodeURIComponent('Привет! Забираю подарок из UPSOS')}`);
   else if ('rules' in d) openRules();
   else if ('accept' in d) act(() => call('accept')).then(ok => { if (ok) { $('#res').close(); toast('Готово, можно играть'); } });
   else if ('close' in d) { if (!busy) $('#dlg').close(); }
