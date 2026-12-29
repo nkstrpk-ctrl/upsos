@@ -31,7 +31,7 @@ async function boot(ready) {
   await Promise.race([Promise.all([ready, nap(500)]), nap(6000)]);
   const first = [...document.querySelectorAll('#main img')].filter(i => i.getBoundingClientRect().top < innerHeight);
   await Promise.race([Promise.all([document.fonts?.ready, ...first.map(i => i.decode().catch(() => {}))]), nap(2500)]);
-  booted = true; loadOff();
+  booted = true; loadOff(); setTimeout(putFilm, 600);
 }
 // Открыли экран, а картинки ещё едут: показываем загрузку, пока видимые не готовы, но не дольше 2,5 секунды
 function settle(box) {
@@ -132,7 +132,7 @@ function drawLive() {
 }
 // Экран перерисовывается, только если в нём что-то изменилось: иначе картинки мигают и телефон работает впустую
 let drawn;
-function draw(top) { drawLive(); const h = VIEWS[tab](); if (h !== drawn) { $('#main').innerHTML = drawn = h; if (page) slideTo(page, false); } chrome(); paintOnline(); if (top) scrollTo(0, 0); }
+function draw(top) { drawLive(); const h = VIEWS[tab](); if (h !== drawn) { $('#main').innerHTML = drawn = h; if (page) slideTo(page, false); } chrome(); paintOnline(); putFilm(); if (top) scrollTo(0, 0); }
 function go(t) { const was = tab; tab = VIEWS[t] ? t : 'cases'; if (location.hash.slice(1) !== tab) history.replaceState(null, '', '#' + tab); draw(true); if (tab !== was) settle('#main'); if (tab !== was && !calmed) $('#main').animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'ease-out' }); }
 
 // При проигрыше в ленте видна сумма, которая вернётся на баланс
@@ -141,7 +141,8 @@ const lossCell = c => `<div class="cell back"><span><strong>${money(back(c))}</s
 const tier = (c, g) => { const k = g.replace(/-\d+$/, ''); if (!(c ? c.gifts.some(x => x.g === k) : FREE.includes(k))) return 't0'; const v = val(k); return v >= 3000 ? 't4' : v >= 1200 ? 't3' : v >= 600 ? 't2' : 't1'; };
 const cell = (c, g) => g ? `<div class="cell ${tier(c, g)}">${img(g)}</div>` : lossCell(c);
 let cur, busy = false;
-const WIN = 34, SIZE = [0, 132, 108, 92, 80, 72], GAP = 12;
+// На широком экране лента длиннее: с какой ячейки старт, где выигрыш и сколько ячеек после него
+const WIDE = matchMedia('(min-width:1000px)').matches, FROM = WIDE ? 8 : 2, WIN = FROM + 32, TAIL = WIDE ? 10 : 6, SIZE = [0, 132, 108, 92, 80, 72], GAP = 12;
 let multi = 1; // сколько кейсов открываем за раз
 // Лента: случайные исходы с настоящими шансами в разных расцветках и примерно половина подарков для красоты со всей тематики.
 // Подарки для красоты никогда не стоят рядом с выигрышем, чтобы не казалось, что почти повезло. Что выпадает на самом деле, написано над кнопкой.
@@ -149,7 +150,7 @@ const look = g => { const n = Math.floor(rnd() * ((LOOKS[g] || 0) + 1)); return 
 const near = i => Math.abs(i - WIN) < 2;
 const extras = memo(sec => [...new Set(CASES.filter(c => c.sec === sec).flatMap(c => c.show))].filter(g => !g.startsWith('plushpepe')));
 const deco = c => pick(rnd() < .5 ? c.show : extras(c.sec));
-function strip(c, g, done) { return Array.from({ length: WIN + 6 }, (_, i) => { if (i === WIN && done) return cell(c, g); if (c.show && !near(i) && (i === 1 || i === 3 || i !== 2 && rnd() < .5)) return cell(c, look(deco(c))); const x = roll(c); return cell(c, x && look(x)); }).join(''); }
+function strip(c, g, done) { return Array.from({ length: WIN + TAIL }, (_, i) => { if (i === WIN && done) return cell(c, g); if (c.show && !near(i) && (i === FROM - 1 || i === FROM + 1 || i !== FROM && rnd() < .5)) return cell(c, look(deco(c))); const x = roll(c); return cell(c, x && look(x)); }).join(''); }
 const honest = c => `<p class="shown">Выпадает только то, что в списке ниже. Серые карточки в ленте для красоты.${c?.face ? ` ${EXTRA[c.face]} в нём нет.` : ''}</p>`;
 // Ленты: одна на каждое открытие. Ячейка у стрелок крупнее, к краям они уменьшаются и тускнеют
 const reels = (rows, style = '') => `<div class="reels" style="--s:${SIZE[rows.length]}px;${style}"><i class="ptr"></i>${rows.map(h => `<div class="reel"><div class="strip">${h}</div></div>`).join('')}<i class="ptr low"></i></div>`;
@@ -161,10 +162,10 @@ function put(st, x, w, step) {
   for (let i = Math.max(0, Math.floor(mid) - n - 2), to = Math.min(st.children.length - 1, Math.ceil(mid) + n + 2); i <= to; i++) { const d = Math.abs(i - mid), e = st.children[i], k = .82 + .3 * Math.max(0, 1 - d); if (e.k !== k) e.style.transform = `scale(${e.k = k})`; }
   return mid;
 }
-const idle = () => document.querySelectorAll('.strip').forEach(st => put(st, center(2), $('.reel').clientWidth, pitch()));
+const idle = () => document.querySelectorAll('.strip').forEach(st => put(st, center(FROM), $('.reel').clientWidth, pitch()));
 const ICON = { fast: '<path d="M13 2L5 13.500h6L10 22l9-12h-6.500z"/>', odds: '<path d="M12 2l8 3v6c0 5-3.500 9-8 11-4.500-2-8-6-8-11V5zM8.500 12l2.500 2.500 4.500-5"/>', on: '<path d="M4 9.500v5h4l5 4v-13l-5 4zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/>', off: '<path d="M4 9.500v5h4l5 4v-13l-5 4zM17 9.500l5 5M22 9.500l-5 5"/>' };
 const svg24 = p => `<svg viewBox="0 0 24 24">${p}</svg>`;
-const bar = many => `<div class="rbar">${many ? [1, 2, 3, 4, 5].map(n => `<button data-multi="${n}" aria-pressed="${n === multi}" aria-label="Открыть кейсов: ${n}"><small>x</small>${n}</button>`).join('') : ''}<button data-ui="fast" aria-pressed="${ui.fast}" aria-label="Без прокрутки">${svg24(ICON.fast)}</button><button data-odds aria-label="Шансы">${svg24(ICON.odds)}</button><button data-ui="sound" aria-pressed="${ui.sound}" aria-label="Звук">${svg24(ui.sound ? ICON.on : ICON.off)}</button></div>`;
+const bar = many => `<div class="rbar">${many ? [1, 2, 3, 4, 5].map(n => `<button data-multi="${n}" aria-pressed="${n === multi}" aria-label="Открыть кейсов: ${n}"><small>x</small>${n}</button>`).join('') : ''}<button data-ui="fast" aria-pressed="${ui.fast}" aria-label="Без прокрутки">${svg24(ICON.fast)}</button><button data-odds aria-label="Безопасность">${svg24(ICON.odds)}</button><button data-ui="sound" aria-pressed="${ui.sound}" aria-label="Звук">${svg24(ui.sound ? ICON.on : ICON.off)}</button></div>`;
 const rebar = () => { const b = $('.rbar'); if (b) b.outerHTML = bar(!!cur); };
 
 // Игрок вернулся в приложение: подарок мог уже прийти
@@ -214,13 +215,13 @@ async function play() {
 // Прокрутка. Лента тормозит внутри выигранной ячейки, а потом плавно доезжает точно до её середины.
 async function spin(rows, style = '', won = rows.map(() => true)) {
   $('.reels').outerHTML = reels(rows, style); $('#dlg').scrollTo({ top: 0 }); fx.on($('.reels'));
-  const sts = [...document.querySelectorAll('.strip')], w = $('.reel').clientWidth, step = pitch(), from = center(2), end = center(WIN);
+  const sts = [...document.querySelectorAll('.strip')], w = $('.reel').clientWidth, step = pitch(), from = center(FROM), end = center(WIN);
   const land = i => { const e = sts[i].children[WIN]; put(sts[i], end, w, step); sts[i].parentNode.classList.add('done'); e.classList.add('won'); if (won[i]) { fx.sparks(fx.at(e), 26); fx.ring(fx.at(e), step * .9); sound.land(); } else sound.tick(.6); };
   if (ui.fast || calmed) { sts.forEach((_, i) => land(i)); return new Promise(r => setTimeout(r, calmed ? 0 : 450)); }
   sts.forEach(st => put(st, from, w, step));
   // Ленты стартуют, когда картинки загружены, но ждут не дольше секунды
   await Promise.race([Promise.all(sts.flatMap(st => [...st.querySelectorAll('img')]).map(i => i.decode().catch(() => {}))), new Promise(r => setTimeout(r, 1000))]);
-  const t0 = performance.now(), SETTLE = 420, runs = sts.map((st, i) => ({ st, long: 4000 + i * 420, miss: end + (rnd() - .5) * step * .56, at: 2, over: false }));
+  const t0 = performance.now(), SETTLE = 420, runs = sts.map((st, i) => ({ st, long: 4000 + i * 420, miss: end + (rnd() - .5) * step * .56, at: FROM, over: false }));
   await new Promise(ok => {
     const frame = () => {
       if (!sts[0].isConnected) return ok(); const t = performance.now() - t0; let left = 0, click = 0;
@@ -239,7 +240,7 @@ async function spin(rows, style = '', won = rows.map(() => true)) {
 function results(c, list, stopped) {
   const got = list.filter(x => x.g), worthAll = got.reduce((a, x) => a + val(x.g), 0), ret = list.reduce((a, x) => a + x.ret, 0);
   $('#res').innerHTML = `<div class="pad loots"><h2>${got.length ? `Подарков: ${got.length} из ${list.length}` : 'Без подарков'}</h2><div class="loot">${list.map(x => x.g ? `<div style="${bd(x.b)}">${img(x.g)}<b>${nm(x.g)}</b><span>${money(val(x.g))}</span></div>` : `<div class="no"><b>Без подарка</b><span>${money(x.ret)}</span></div>`).join('')}</div>
-    <p>Потрачено ${money(c.price * list.length)}<br>Подарки на ${money(worthAll)}, на баланс ${money(ret)}</p>${stopped ? `<p>Открыли ${list.length} из ${multi}. ${esc(stopped)}. За остальные звёзды не списаны.</p>` : ''}<button class="go" data-ok>Понятно</button><div class="row"><button class="go alt" data-again>Ещё раз</button></div></div>`;
+    <p>Потрачено ${money(c.price * list.length)}<br>Подарки на ${money(worthAll)}, на баланс ${money(ret)}</p>${stopped ? `<p>Открыли ${list.length} из ${multi}. ${esc(stopped)}. За остальные звёзды не списаны.</p>` : ''}<button class="go" data-ok>Понятно</button>${toUp(got.map(x => x.g))}<div class="row"><button class="go alt" data-again>Ещё раз</button></div></div>`;
   $('#res').showModal(); tgBack(); if (got.length) { prizeFx.on($('.loots')); if (worthAll + ret > c.price * list.length) prizeFx.party(); }
 }
 
@@ -247,7 +248,7 @@ function results(c, list, stopped) {
 const freeLeft = () => Math.max(0, S.last + DAY - Date.now());
 const clock = () => { const m = Math.ceil(freeLeft() / 6e4); return `${Math.floor(m / 60)} ч ${m % 60} мин`; };
 // Выпадает один из FREE, остальное в ленте для красоты
-const freeStrip = g => { const rest = [...Object.keys(GIFTS).filter(x => !FREE.includes(x)), ...Object.keys(EXTRA)]; return Array.from({ length: WIN + 6 }, (_, i) => i === WIN && g ? cell(null, g) : near(i) || i === 2 || rnd() < .4 ? cell(null, look(pick(FREE))) : cell(null, look(pick(rest)))).join(''); };
+const freeStrip = g => { const rest = [...Object.keys(GIFTS).filter(x => !FREE.includes(x)), ...Object.keys(EXTRA)]; return Array.from({ length: WIN + TAIL }, (_, i) => i === WIN && g ? cell(null, g) : near(i) || i === FROM || rnd() < .4 ? cell(null, look(pick(FREE))) : cell(null, look(pick(rest)))).join(''); };
 function openFree() {
   cur = null;
   $('#dlg').innerHTML = `<div class="dh"><button class="rb" data-close aria-label="Назад"><svg viewBox="0 0 20 20"><path d="M12.500 4L6.500 10l6 6"/></svg></button><h2>Бесплатный кейс</h2></div>
@@ -282,8 +283,10 @@ async function stake(i) {
   go('cases'); toast(`${nm(x.g)} поставлен. Выберите кейс`); }
 setInterval(() => { document.querySelectorAll('[data-left]').forEach(e => { if (freeLeft()) e.textContent = clock(); else { draw(); label(); } }); }, 20000);
 
+// Предложение после выигрыша: сразу с условием, чем человек рискует
+const toUp = g => g.length ? `<div class="toup"><button class="go upgo" data-toup="${g.join(' ')}"><svg viewBox="0 0 24 24"><path d="M5 13l7-7 7 7M5 20l7-7 7 7"/></svg>В апгрейд</button><p>Можно поставить ${g.length > 1 ? 'эти подарки' : 'его'} на подарок дороже. Если мимо, ${g.length > 1 ? 'они пропадут' : 'он пропадёт'}.</p></div>` : '';
 function result(c, g, b, ret, p) {
-  $('#res').innerHTML = g ? `<div class="big" style="${bd(b)}">${img(g)}</div><div class="pad"><h2>${nm(g)}</h2><p>Фон ${bdOf(b)[0]}, цена ${money(val(g))}</p><button class="go" data-ok>Забрать</button><div class="row"><button class="go alt" data-sellnow>Продать</button><button class="go alt" data-again>Ещё раз</button></div></div>`
+  $('#res').innerHTML = g ? `<div class="big" style="${bd(b)}">${img(g)}</div><div class="pad"><h2>${nm(g)}</h2><p>Фон ${bdOf(b)[0]}, цена ${money(val(g))}</p><button class="go" data-ok>Забрать</button>${toUp([g])}<div class="row"><button class="go alt" data-sellnow>Продать</button><button class="go alt" data-again>Ещё раз</button></div></div>`
     : `<div class="big" style="--a:#3a3132;--b:#1c1718"><span class="disp">${money(ret)}</span></div><div class="pad"><h2>Без подарка</h2><p>Эта сумма вернулась на баланс</p><button class="go" data-ok>Понятно</button><div class="row"><button class="go alt" data-again>Ещё раз за ${money(p)}</button></div></div>`;
   $('#res').showModal(); tgBack(); if (g) prize(val(g) >= p * 3);
 }
@@ -380,6 +383,7 @@ document.addEventListener('click', e => {
   else if ('accept' in d) act(() => call('accept')).then(ok => { if (ok) { $('#res').close(); toast('Готово, можно играть'); } });
   else if ('close' in d) { if (!busy) $('#dlg').close(); }
   else if ('ok' in d) $('#res').close();
+  else if ('toup' in d) toUpgrade(d.toup.split(' '));
   else if ('sellnow' in d) { $('#res').close(); sell(0); }
   else if ('again' in d) { $('#res').close(); play(); }
   else if (t.id === 'open') play();

@@ -103,3 +103,42 @@ dialog,.dh{background:#0b080d}#res{background:linear-gradient(#1c161f,#100c12);b
 .hv{animation:heroin 1.6s cubic-bezier(.2,.7,.2,1)}@keyframes heroin{from{transform:scale(1.09)}}
 .go:disabled{opacity:1;filter:saturate(.45) brightness(.62);color:#fff}
 @media(prefers-reduced-motion:reduce){.hv,.crest{animation:none}}
+/* ---------- Видео на первом экране ---------- */
+.film{animation:none;opacity:0;transition:opacity .9s}.film.on{opacity:1}
+/* ---------- Апгрейд ---------- */
+.scene .stage.upgrade{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;justify-items:center;gap:6px;padding:0 8px;height:318px}
+.uwheel{position:relative;width:min(54vw,226px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#0c4a3c,#03160f 68%);box-shadow:0 0 0 5px #03160f,0 0 0 7px #ffcf6a,0 14px 34px #000a}.uwheel>svg{position:absolute;inset:0;width:100%;height:100%}.uwheel>svg path{stroke:#d8fff4;stroke-width:2;opacity:.5}
+.ub,.uz{fill:none;stroke-width:22}.ub{stroke:#0a2e26}.uz{stroke:#3ff0b4;filter:drop-shadow(0 0 6px #3ff0b4)}
+.uwheel .arm{position:absolute;inset:0;z-index:2}.uwheel .arm i{position:absolute;left:50%;top:2.500%;width:12px;height:21%;margin-left:-6px;border-radius:7px 7px 3px 3px;background:linear-gradient(#fff,#ffc93c);box-shadow:0 0 0 2.500px #12060f,0 0 16px #ffc93c}
+.ucore{position:absolute;inset:23%;border-radius:50%;background:radial-gradient(circle at 50% 30%,#18604f,#041a13);box-shadow:inset 0 0 0 2px #ffcf6a66;display:grid;place-content:center;justify-items:center;gap:3px}.ucore b{font:900 clamp(18px,5.6vw,25px)/1 var(--disp)}.ucore small{font-weight:700;font-size:15px;color:#ffd98a}.ucore svg{width:46px;fill:none;stroke:#ffc93c;stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
+.uwheel.run{box-shadow:0 0 0 5px #03160f,0 0 0 7px #fff,0 0 44px #3ff0b488}.uwheel.yes{box-shadow:0 0 0 5px #03160f,0 0 0 8px #3ff0b4,0 0 70px #3ff0b4}.uwheel.no{box-shadow:0 0 0 5px #03160f,0 0 0 8px #ff4b33,0 0 50px #ff4b3388}
+.uside{width:100%;max-width:150px;display:grid;justify-items:center;gap:6px;transition:opacity .5s,scale .5s,filter .5s}.uside>img,.ustack{width:min(18vw,112px);aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 7px 6px #0008)}.uside span{font-weight:700;font-size:14px;padding:4px 9px;border-radius:12px;background:#000a;white-space:nowrap}.uside small{font-size:13px}
+.uq{width:min(16vw,92px);aspect-ratio:1;border-radius:24px;border:2px dashed #ffffff59;display:grid;place-items:center;font:900 24px/1 var(--disp);opacity:.75}.ustack{position:relative}.ustack img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.ustack.n2 img,.ustack.n3 img{width:74%;height:74%}.ustack.n2 img:nth-child(2){left:26%;top:26%}.ustack.n3 img:nth-child(2){left:26%;top:8%}.ustack.n3 img:nth-child(3){left:13%;top:28%}
+.uside.gone{opacity:.12;scale:.7;filter:grayscale(1)}.uwheel.set .uz{animation:zone .35s ease-out}@keyframes zone{from{stroke-width:4}}
+.uinfo{margin:10px 0 0;text-align:center;font-size:15px;color:var(--dim)}.upx{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}.upx button{min-height:54px;border-radius:16px;background:linear-gradient(#2c232e,#17121a);box-shadow:inset 0 1px 0 #ffffff2b;font:900 16px/1 var(--disp);display:grid;place-content:center;justify-items:center;gap:5px}.upx small{font:600 13px/1 'Golos Text';color:#5ff0c8}.upx [aria-pressed=true]{background:linear-gradient(#fff1b8,#ffc93c 55%,#e39a1c);color:#2a1204}.upx [aria-pressed=true] small{color:#2a1204}.upx button:disabled{opacity:.4}
+.uhead{display:flex;align-items:center;justify-content:space-between;gap:12px}.uhead button{min-height:44px;padding:0 4px;font-weight:600;font-size:15px;color:#ffc93c}
+.goals button{position:relative;background:linear-gradient(165deg,#2a252e,#0d0b10)}.goals em{position:absolute;left:6px;top:6px;font:700 13px/1 'Golos Text';font-style:normal;padding:4px 6px;border-radius:9px;background:#000b;color:#ff9d8c}.goals .mid em{color:#ffc93c}.goals .hi em{color:#5ff0c8}.goals [aria-pressed=true]{border-color:#ffc93c}
+/* После выигрыша */
+.toup{margin-top:12px}.upgo{background:linear-gradient(#7af5cd,#22c08d 50%,#109068);color:#02231a;box-shadow:inset 0 2px 0 #ffffff80,inset 0 -5px 0 #0000002e,0 5px 0 #06503a}.upgo svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;margin-right:4px}.toup p{margin:10px 0 0!important;font-size:14px!important;line-height:1.3}
+/* ---------- Безопасность ---------- */
+#res:has(.safe){max-width:760px;height:auto;max-height:calc(100% - 32px);text-align:left}.sh{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 14px 12px 20px;background:#1c161f;box-shadow:0 1px 0 #ffffff1f}.sh h2{margin:0;font-size:22px}.sh .rb svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.500;stroke-linecap:round}
+.sbody{padding:4px 20px 22px}.sbody section{padding:18px 0;border-bottom:1px solid #ffffff1a}.sbody h3{display:flex;align-items:center;gap:11px;margin:0 0 10px;font-size:18px;line-height:1.2}.sbody h3 i{flex:none;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:#ffc93c;color:#2a1204;font:900 13px/1 var(--disp)}.sbody ul{margin:0;padding:0;list-style:none;display:grid;gap:9px}.sbody li{position:relative;padding-left:18px;font-size:16px;line-height:1.45;color:#e9dfe4}.sbody li::before{content:'';position:absolute;left:3px;top:.6em;width:6px;height:6px;border-radius:50%;background:#ff4b33}.sbody .go{margin-top:20px}
+/* ---------- Широкая версия для компьютера ---------- */
+@media(min-width:1000px){
+  :root{--side:104px}body{padding-left:var(--side);overflow-x:clip}.wrap{max-width:1360px;padding:0 32px}main.wrap{padding-bottom:48px}
+  nav{top:0;bottom:0;right:auto;width:var(--side);border-top:0;border-right:1px solid #ffc93c33;padding:0;display:grid;align-content:center}nav .wrap{grid-template-columns:1fr;gap:8px;padding:0 10px}nav button{padding:14px 0 12px;border-radius:18px;font-size:14px}nav svg{width:29px;height:29px}nav button:hover{background:#ffffff0d}nav button[aria-current=page]{background:#ff4b331f}
+  .hero{margin-inline:calc(50% - (100vw - var(--side))/2)}.hero .in{max-width:1360px;padding:0 32px;min-height:clamp(420px,58vh,620px)}.hero h1{font-size:clamp(40px,3.8vw,62px)}.hero p{font-size:20px}
+  .tiles{gap:18px}.tile{min-height:124px;padding:20px 22px}.tile b{font-size:21px}.tile span{font-size:16px}
+  section h2{font-size:30px}.hrow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:22px 18px;overflow:visible;margin:0;padding:0 0 14px}.hrow .gm>b{font-size:18px}.games{grid-template-columns:repeat(4,minmax(0,1fr));gap:26px 20px}.games .gm>b{font-size:24px}
+  .grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:18px}.themes{gap:14px}.themes button{width:112px;font-size:15px}.themes i{width:78px;height:78px}.themes i img{width:64px;height:64px}
+  .gm{transition:transform .2s}.gm:hover{transform:translateY(-5px)}.go:not(:disabled):hover{filter:brightness(1.07)}
+  #dlg,#pay{max-width:1240px;height:calc(100% - 56px);margin:auto;border-radius:30px;box-shadow:0 0 0 1px #ffffff1f,0 40px 120px #000}#pay{max-width:760px}.dh{padding:16px 24px}
+  #dlg[open]:has(>.scene){display:grid;grid-template-columns:minmax(0,1fr) 430px;grid-template-rows:auto minmax(0,1fr);overflow:hidden}#dlg:has(>.scene)>.dh{grid-column:1/-1}#dlg>.scene{display:grid;border:0}#dlg>.scene .stage{height:100%;min-height:0;align-self:stretch}#dlg>#ctl{overflow-y:auto;padding:24px;border-left:1px solid #ffffff1a}
+  #dlg>#ctl .pickg{flex-wrap:wrap;overflow:visible;margin:0;padding:4px 0 8px}#dlg>#ctl .pickg button{width:calc(33.33% - 7px)}
+  .uwheel{width:min(30vw,380px)}.uside{max-width:190px}.uside>img,.ustack{width:150px}.uq{width:120px}.uside span{font-size:18px}.ucore b{font-size:38px}.ucore small{font-size:20px}.scene .stage.upgrade{padding:0 28px;gap:20px}
+  #dlg>.reels{padding-block:56px}#dlg:not(:has(>.scene))>.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:28px;padding:18px 32px 32px}#dlg:not(:has(>.scene))>.pad>:not(.pr){grid-column:1/-1}#dlg>.pad>.act,#dlg>.pad>.rbar,#dlg>.pad>#open{width:100%;max-width:620px;justify-self:center}
+  #res{max-width:460px}
+}
+@media(min-width:1500px){.grid{grid-template-columns:repeat(6,minmax(0,1fr))}.wrap,.hero .in{max-width:1560px}}
+
+.scene.s-upgrade>.bgs{display:none}

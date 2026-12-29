@@ -21,13 +21,26 @@ const SCENE = {
 const scene = k => `<svg class="bgs" viewBox="0 0 200 250" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${SCENE[k]()}</svg>`;
 const NEWS = [
   { c: 'd1', tag: 'Каждый день', t: 'Бесплатный кейс', p: 'Подарок дороже $6 за двух друзей', b: () => `<button class="go white" data-free>${freeLeft() ? `Через <span data-left>${clock()}</span>` : 'Крутить'}</button>`, art: () => `<i class="lol"></i>${img('snoopdogg', 'a1')}${img('springbasket', 'a2')}` },
-  { c: 'd2', tag: '12 игр', t: 'Долетит или взорвётся?', p: 'Ракета, мины, дорога и ещё девять игр', b: () => '<button class="go white" data-game="rocket">В ракету</button>', art: () => `${scene('rocket')}${img('stellarrocket', 'a3')}` },
+  { c: 'd2', tag: '11 игр', t: 'Долетит или взорвётся?', p: 'Ракета, мины, дорога и ещё восемь игр', b: () => '<button class="go white" data-game="rocket">В ракету</button>', art: () => `${scene('rocket')}${img('stellarrocket', 'a3')}` },
   { c: 'd3', tag: 'PvP', t: 'Арена на двоих и больше', p: 'Общий банк, живые соперники, один победитель', b: () => '<button class="go white" data-game="arena">На арену</button>', art: () => `${scene('arena')}<svg class="a4" viewBox="0 0 28 28">${`<circle cx="14" cy="14" r="13" fill="#fff" stroke="#000" stroke-width="1.500"/>`}</svg>` },
 ];
 // Дайджест наверху главной: листается пальцем и сам
 let page = 0;
+// Видео на первом экране: сначала фото, видео подгружается, когда всё остальное готово, и плавно его сменяет.
+// На медленной связи, в экономии трафика и при «Уменьшении движения» остаётся фото. За краем экрана видео стоит.
+let film;
+const filmSee = 'IntersectionObserver' in window && new IntersectionObserver(l => l.forEach(e => e.isIntersecting ? film?.play().catch(() => {}) : film?.pause()));
+function putFilm() {
+  const h = $('.hero'); if (!h || !booted || calmed) return; const n = navigator.connection;
+  if (n && (n.saveData || /2g|3g/.test(n.effectiveType || ''))) return;
+  if (!film) {
+    film = document.createElement('video'); film.className = 'hv film'; film.muted = film.loop = film.playsInline = true; film.setAttribute('muted', ''); film.setAttribute('playsinline', ''); film.setAttribute('aria-hidden', 'true');
+    film.addEventListener('playing', () => film.classList.add('on')); film.src = 'img/v/hero.mp4'; filmSee && filmSee.observe(film);
+  }
+  if (film.parentNode !== h) h.querySelector('.hv').after(film); film.play().catch(() => {});
+}
 const digest = () => `<div class="hero"><img class="hv" src="img/v/hero.webp" alt="" fetchpriority="high"><div class="in"><h1>Открой кейс,<br>забери подарок</h1><p>${NEWS[0].p}. Крутить можно раз в день.</p>${NEWS[0].b()}</div></div>
-  <div class="tiles"><button class="tile t1" data-tab="friends"><b>Друзья</b><span>Двое открывают бесплатный подарок</span><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-5 3-7 7-7s7 2 7 7M16 4.500a4 4 0 0 1 0 7M18.500 14.500c2.300.8 3.500 3 3.500 6.500"/></svg></button><button class="tile t2" data-odds><b>Шансы</b><span>Что вернётся игрокам и кто решает исход</span><svg viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.500 9-8 11-4.500-2-8-6-8-11V5zM8.500 12l2.500 2.500 4.500-5"/></svg></button></div>
+  <div class="tiles"><button class="tile t1" data-tab="friends"><b>Друзья</b><span>Двое открывают бесплатный подарок</span><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-5 3-7 7-7s7 2 7 7M16 4.500a4 4 0 0 1 0 7M18.500 14.500c2.300.8 3.500 3 3.500 6.500"/></svg></button><button class="tile t2" data-odds><b>Безопасность</b><span>Шансы, защита от обмана и ваши данные</span><svg viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.500 9-8 11-4.500-2-8-6-8-11V5zM8.500 12l2.500 2.500 4.500-5"/></svg></button></div>
   <section class="hgames"><h2>Игры<small data-all></small><button class="more" data-tab="games">Все</button></h2><div class="hrow">${Object.keys(ALLG).map(gameCard).join('')}</div></section>`;
 const slideTo = (i, smooth = true) => { const s = $('#slides'); if (s) s.scrollTo({ left: i * s.clientWidth, behavior: smooth && !calmed ? 'smooth' : 'instant' }); };
 const paintDots = () => document.querySelectorAll('.dots i').forEach((d, i) => d.classList.toggle('on', i === page));
@@ -45,7 +58,3 @@ function paintOnline() {
   document.querySelectorAll('[data-all]').forEach(e => { e.textContent = on && online.all ? `${online.all} онлайн` : ''; });
 }
 setInterval(() => { if (live && !document.hidden && !busy && S.accepted && !topDialog() && (tab === 'cases' || tab === 'games')) call('online').catch(() => {}); }, 30000);
-function openOdds() {
-  $('#res').innerHTML = `<div class="pad" style="text-align:left"><h2>Шансы</h2><p>Из каждых 100 звёзд, которые ставят игроки, в среднем возвращается ${Math.round(RTP * 100)}. Остальное остаётся у UPSOS, поэтому на длинной дистанции игрок теряет.</p><p>${live ? 'Исход выбирает сервер до начала анимации. Анимация только показывает его.' : 'В демо-версии исход считает само приложение по тем же правилам, звёзды здесь не настоящие.'}</p><p>Играть можно только с 18 лет и на то, что не жалко потерять.</p><button class="go" data-ok>Понятно</button></div>`;
-  $('#res').showModal(); tgBack();
-}
