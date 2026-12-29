@@ -16,7 +16,7 @@ function makeFx() {
   const add = p => { if (ps.length < 380) ps.push({ life: 1, g: 0, drag: 1, size: 3, ...p }); };
   function frame(t) {
     if (!cv.isConnected || !host.offsetWidth) { raf = 0; ps = []; return; }
-    const dt = Math.min(.05, (t - last) / 1000 || .016); last = t;
+    const dt = Math.max(0, Math.min(.05, (t - last) / 1000)); last = t;
     if (host.offsetWidth !== w || host.offsetHeight !== h) size();
     cx.clearRect(0, 0, w, h); cx.globalCompositeOperation = 'lighter';
     for (const a of air) {
@@ -33,7 +33,7 @@ function makeFx() {
       else if (p.k === 'bit') { cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r += p.vr * dt); cx.scale(1, Math.cos(p.r * 1.7)); cx.fillRect(-p.size, -p.size * .6, p.size * 2, p.size * 1.2); cx.restore(); }
       else { cx.beginPath(); cx.arc(p.x, p.y, p.k === 'smoke' ? p.size * (1.7 - p.life) : p.size * p.life, 0, 7); cx.fill(); }
     }
-    cx.globalAlpha = 1; raf = requestAnimationFrame(frame);
+    cx.globalAlpha = 1; raf = air.length || ps.length ? requestAnimationFrame(frame) : 0; // рисовать нечего: не тратим батарею
   }
   const wake = () => { if (!raf && cv) { last = performance.now(); raf = requestAnimationFrame(frame); } };
   const api = {
@@ -60,3 +60,15 @@ function makeFx() {
   return api;
 }
 const fx = makeFx(), prizeFx = makeFx();
+
+// Звук без файлов: короткие щелчки и аккорд. Включается кнопкой, по умолчанию выключен.
+const sound = (() => {
+  let ac, last = 0;
+  const note = (hz, at, len, vol, type = 'triangle') => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at; o.type = type; o.frequency.value = hz; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len); };
+  const ok = () => ui.sound && ac?.state === 'running';
+  return {
+    wake() { if (!ui.sound) return; try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch {} },
+    tick(k = .5) { if (!ok() || performance.now() - last < 34) return; last = performance.now(); note(500 + 500 * k, 0, .04, .05, 'square'); },
+    land() { if (ui.sound && ac) ac.resume().then(() => [523, 659, 784].forEach((h, i) => note(h, i * .07, .35, .09))).catch(() => {}); },
+  };
+})();

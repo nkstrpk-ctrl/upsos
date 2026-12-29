@@ -84,7 +84,7 @@ async function moveGame(a) {
 function finish(r) {
   controls(); if (!r.done) return; showBal(S.star); chrome();
   const e = document.createElement('div'); e.className = 'fin ' + (r.win > r.bet ? 'win' : ''); e.innerHTML = r.win ? `<b>${money(r.win)}</b><span>${r.win === r.bet ? 'Ставка вернулась' : x2(r.m)}</span>` : '<b>Мимо</b><span>Ставка сгорела</span>'; $('#stage').append(e);
-  if (r.win > r.bet) fx.party(r.win >= r.bet * 3); else if (!r.win && r.k !== 'mines' && r.k !== 'rocket' && r.k !== 'road') { fx.shake(5); fx.smoke(fx.at($('#stage')), 8); }
+  if (r.win > r.bet) { fx.party(r.win >= r.bet * 3); sound.land(); } else if (!r.win && r.k !== 'mines' && r.k !== 'rocket' && r.k !== 'road') { fx.shake(5); fx.smoke(fx.at($('#stage')), 8); }
   if (r.win > r.bet && tgHas('6.1')) TG.HapticFeedback?.notificationOccurred('success');
 }
 
@@ -199,6 +199,12 @@ async function pollBattle(my) {
 }
 let choosing = false;
 function chooseCase() { choosing = true; const l = ALL.filter(c => !sold(c)).sort((a, b) => a.price - b.price); $('#ctl').innerHTML = `<button class="go alt" data-bback>Назад к комнатам</button><h3>Какой кейс открываем</h3><div class="grid">${l.map(c => card(c).replace('data-case=', 'data-bcase=')).join('')}</div>`; }
+// Кнопка «В батл» в кейсе: комната с этим кейсом. Звёзды спишутся только после нажатия на кейс
+function toBattle() {
+  if (busy || !cur) return; const c = cur; openGame('battle'); if (G !== 'battle' || !live) return;
+  choosing = true; stage(`<div class="artbig gm s-battle"><span class="art">${ALLG.battle.art()}</span></div>`);
+  $('#ctl').innerHTML = `<h3 style="margin-top:0">Создать комнату с кейсом «${c.name}»?</h3><p class="how" style="text-align:left;margin:0 0 12px">Спишется ${money(c.price)}. Пока соперник не вошёл, комнату можно закрыть и вернуть звёзды.</p><button class="go" data-bcase="${ALL.indexOf(c)}" ${sold(c) ? 'disabled' : ''}>Создать за ${money(c.price)}</button><div class="row"><button class="go alt" data-bback>Все комнаты</button></div>`;
+}
 async function battleDo(act, body, price) {
   if (busy) return; if (price && S.star < price) return openPay(); busy = true; let j;
   try { j = await call(act, body); } catch (e) { oops(e); } finally { busy = false; choosing = false; }
@@ -268,7 +274,7 @@ document.addEventListener('input', e => {
 go(location.hash.slice(1) || 'cases');
 // Сервер решает, кому открыта игра на звёзды. Остальные видят демо.
 if (API && TG && !DEMO) {
-  const demo = S; S = { ...START, star: 0, fast: S.fast, accepted: false };
+  const demo = S; S = { ...START, star: 0, accepted: false };
   boot(call('state').then(j => { live = j.live; if (!live) S = demo; draw(); if ($('#open')) label(); if (live && !S.accepted) openRules(); })
     .catch(e => { S = demo; draw(); toast(e.message); }));
 } else boot();
