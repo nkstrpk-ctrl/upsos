@@ -74,21 +74,33 @@ const memo = f => { const m = {}; return k => m[k] ||= f(k); };
 const LOLLY = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200"><defs><radialGradient id="s" cx=".36" cy=".3" r=".78"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="C3" stop-opacity=".55"/></radialGradient></defs><circle r="98" fill="C1"/><path d="M0 0Q35.3 -49.4 98.0 0.0A98 98 0 0 1 92.1 33.5Q50.1 -34.4 0 0ZM0 0Q58.8 -15.1 75.1 63.0A98 98 0 0 1 49.0 84.9Q60.5 5.9 0 0ZM0 0Q54.8 26.2 17.0 96.5A98 98 0 0 1 -17.0 96.5Q42.5 43.4 0 0ZM0 0Q25.1 55.3 -49.0 84.9A98 98 0 0 1 -75.1 63.0Q4.7 60.6 0 0ZM0 0Q-16.3 58.5 -92.1 33.5A98 98 0 0 1 -98.0 0.0Q-35.3 49.4 0 0ZM0 0Q-50.1 34.4 -92.1 -33.5A98 98 0 0 1 -75.1 -63.0Q-58.8 15.1 0 0ZM0 0Q-60.5 -5.9 -49.0 -84.9A98 98 0 0 1 -17.0 -96.5Q-54.8 -26.2 0 0ZM0 0Q-42.5 -43.4 17.0 -96.5A98 98 0 0 1 49.0 -84.9Q-25.1 -55.3 0 0ZM0 0Q-4.7 -60.6 75.1 -63.0A98 98 0 0 1 92.1 -33.5Q16.3 -58.5 0 0Z" fill="C2"/><circle r="98" fill="url(#s)"/><path d="M-74-30A80 80 0 0 1-26-75" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".55"/></svg>';
 // Леденец под подарком в цвете кейса
 const lolly = memo(h => { const mix = (x, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * k + x * (1 - k)).toString(16).padStart(2, '0')).join(''); return `url("data:image/svg+xml,${encodeURIComponent(LOLLY.replaceAll('C1', h).replaceAll('C2', mix(0, .84)).replaceAll('C3', mix(0, .3)))}")`; });
-const card = c => lazy(`<button class="case ${sold(c) ? 'sold' : ''}" data-case="${ALL.indexOf(c)}" ${c.half ? '' : `style='--l:${lolly(c.color)};--c:${c.color}'`}><span class="cover ${c.half ? 'half' : ''}">${c.half ? '<i></i>' : ''}${img(c.face || c.main, 'm')}${c.face ? `<em>Приз: ${nm(c.main)}</em>` : ''}${c.half ? img(c.side[0], 'n') : (c.face ? [c.main, ...c.side] : c.side).slice(0, 2).map((g, i) => img(g, 's s' + (i + 1))).join('')}</span><span class="foot"><b>${c.name}</b><span class="price">${sold(c) ? 'Скоро будет' : money(c.price)}</span></span></button>`);
+// Класс кейса зависит только от цены: рамка, корона, ценник, металл в ленте. На шансы не влияет
+const KLASS = ['', 'Карамель', 'Серебро', 'Золото', 'Аметист', 'Бриллиант'], ACCENT = ['', '#ff8a6e', '#cdd7ea', '#f3cd78', '#cba0ff', '#bfeaff'];
+const kOf = c => !c || c.price < 100 ? 1 : c.price < 300 ? 2 : c.price < 700 ? 3 : c.price < 1500 ? 4 : 5;
+const mixTo = (h, to, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * k + to * (1 - k)).toString(16).padStart(2, '0')).join('');
+// Обложка: подарки, которые выпадают в этом кейсе, без главной картинки в центре
+const pile = c => { const o = c.gifts.map(x => x.g).filter(g => g !== c.main).sort((a, b) => val(b) - val(a)).slice(0, 5); return `<span class="lay pile"><i class="pt" style="background-image:url(img/${o[0] || c.main}.webp)"></i>${(o.length ? o : [c.main]).map((g, i) => img(g, 'g' + (i + 1))).join('')}</span>`; };
+const pileBg = c => `radial-gradient(circle at 50% 44%,${mixTo(c.color, 255, .62)},${c.color} 46%,${mixTo(c.color, 0, .5)} 100%)`;
+// «50 на 50»: поле пополам и ровно те два подарка, которые выпадают
+const SIDE = ['#2f6fd6', '#7a3ad0', '#c9303e', '#1a9a8c'];
+const duoBg = c => { const i = FIFTY.indexOf(c), o = SIDE.find((x, j) => j >= i % 4 && x !== c.color) || SIDE[0]; return `linear-gradient(112deg,${c.color} 49.4%,#fff0e4 49.5% 50.5%,${o} 50.6%)`; };
+const duo = c => `<span class="lay duo"><i></i>${img(c.main, 'u1')}${img(c.side[0], 'u2')}<em>или</em></span>`;
+const card = (c, big) => { const k = kOf(c); return lazy(`<button class="gm cs k${k} ${big === true ? 'wide' : ''} ${sold(c) ? 'sold' : ''}" data-case="${ALL.indexOf(c)}" style="background-image:${c.half ? duoBg(c) : pileBg(c)}">${c.half ? duo(c) : pile(c)}${k > 1 ? `<i class="fr9"></i>${img('pr/x' + k, 'crest')}` : ''}<b${/\S{11}/.test(c.name) ? ' class="lng"' : ''}><span>${c.name}</span></b><span class="price">${sold(c) ? 'Скоро будет' : money(c.price)}</span></button>`); };
 
 const giftBar = () => `<div class="bar3"><button data-gifts="send"><svg viewBox="0 0 24 24"><path d="M12 4v12M6 11l6 6 6-6M4 21h16"/></svg>Прислать</button><button data-gifts="sell"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8zM8 9h.01"/></svg>Продать</button><button data-gifts="out"><svg viewBox="0 0 24 24"><path d="M12 17V4M6 10l6-6 6 6M4 21h16"/></svg>Вывести</button></div>`;
 // Фильтр кейсов по цене и тематике
-const PRICES = [['До 100', 0, 100], ['100–500', 100, 500], ['500–1000', 500, 1000], ['От 1000', 1000, Infinity]], flt = { price: null, secs: [], open: false };
+const PRICES = [['До 100', 0, 100], ['100–500', 100, 500], ['500–1000', 500, 1000], ['От 1000', 1000, Infinity]], flt = { price: null, secs: [] }, FACE = ['santahat', 'icecream', 'poolfloat', 'lovecandle', 'crystalball', 'lowrider'];
 const caseList = () => {
   const [, a, b] = PRICES[flt.price] || ['', 0, Infinity], l = SECTIONS.map(([s], i) => [s, flt.secs.length && !flt.secs.includes(i) ? [] : CASES.filter(c => c.sec === s && c.price >= a && c.price < b)]).filter(x => x[1].length);
-  return l.map(([s, cs]) => `<section><h2>${s}</h2><div class="grid">${cs.map(card).join('')}</div></section>`).join('') || '<div class="empty" style="padding:36px 0"><p>Таких кейсов нет.</p><button class="go alt" data-freset>Сбросить фильтр</button></div>';
+  return l.map(([s, cs]) => `<section><h2>${s}</h2><div class="grid">${(cs.length > 2 && cs.length % 2 ? [cs.at(-1), ...cs.slice(0, -1)] : cs).map((c, i) => card(c, !i && cs.length > 2 && cs.length % 2 === 1)).join('')}</div></section>`).join('') || '<div class="empty" style="padding:36px 0"><p>Таких кейсов нет.</p><button class="go alt" data-freset>Сбросить фильтр</button></div>';
 };
 const VIEWS = {
   cases: () => `${digest()}
     ${S.bonus ? `<p class="bonus">Ставка подарком: <b>${money(S.bonus)}.</b> Выберите любой кейс не дороже этой суммы.</p>` : ''}
-    <details class="flt" ${flt.open ? 'open' : ''}><summary><svg viewBox="0 0 20 20"><path d="M2 5h16M5 10h10M8 15h4"/></svg>Фильтр<em>${(flt.price != null) + flt.secs.length || ''}</em></summary><div><b>Цена</b><p>${PRICES.map(([t], i) => `<button data-fp="${i}" aria-pressed="${flt.price === i}">${t}</button>`).join('')}</p><b>Тематика</b><p>${SECTIONS.map(([s], i) => `<button data-fs="${i}" aria-pressed="${flt.secs.includes(i)}">${s}</button>`).join('')}</p></div></details>
+    <div class="themes" role="group" aria-label="Тематика">${SECTIONS.map(([s, cs], i) => `<button data-fs="${i}" aria-pressed="${flt.secs.includes(i)}" style="--c:${cs[0]}"><i>${img(FACE[i] || 'toybear', 'lv')}</i>${s}</button>`).join('')}</div>
+    <div class="caps" role="group" aria-label="Цена">${PRICES.map(([t], i) => `<button data-fp="${i}" aria-pressed="${flt.price === i}">${t}</button>`).join('')}</div>
     <div id="caselist">${caseList()}</div>${note()}`,
-  fifty: () => `<section><h2 style="font-size:26px;margin-top:20px">50 на 50</h2><p style="margin:0 0 16px;color:var(--dim)">Подарок выпадает всегда: либо главный, либо второй, который дешевле кейса.</p><div class="grid">${FIFTY.map(card).join('')}</div></section>${note()}`,
+  fifty: () => `<section><h2 style="font-size:26px;margin-top:20px">50 на 50</h2><p style="margin:0 0 16px;color:var(--dim)">Подарок выпадает всегда: либо главный, либо второй, который дешевле кейса.</p><div class="grid">${FIFTY.map(c => card(c)).join('')}</div></section>${note()}`,
   gifts: () => S.inv.length ? `<section><h2 style="font-size:26px;margin-top:20px">Мои подарки</h2><p style="margin:0 0 16px;color:var(--dim)">${S.inv.length} шт. на ${money(S.inv.reduce((a, x) => a + (x.v ?? val(x.g)), 0))}</p>${giftBar()}<div class="grid">${S.inv.map((x, i) => `<div class="inv"><div class="pic" style="${bd(x.b)}">${img(x.g)}</div><div class="t">${nm(x.g)}<small>${x.free ? 'Бесплатный кейс' : x.dep ? 'Ваш подарок' : `Фон ${bdOf(x.b)[0]}`}</small>${x.free ? x.ready ? `<button data-stake="${i}" class="hot">Сыграть на него</button><small class="why">Вывести можно подарок, который на него выиграете</small>` : `<button data-tab="friends">Друзья: ${Math.min(S.friends, NEED)} из ${NEED}</button><small class="why">Откроется, когда ${NEED} друга пополнят баланс от ${friendStars} звёзд</small>` : x.held ? `<small class="why">Заявка на проверке. Подарок придёт, как только мы её подтвердим</small>` : x.status === 'out' ? `<small class="why">Ждёт передачи</small>${owner ? `<button data-owner>Написать @${owner}</button><small class="why">Отправьте любое сообщение, и подарок придёт сам</small>` : ''}` : `<button data-sell="${i}">Продать за ${money(x.v ?? val(x.g))}</button><button data-out="${i}">${x.dep ? 'Забрать обратно' : 'Вывести'}</button>${x.fee ? `<small class="why">Комиссия Telegram ${money(x.fee)}</small>` : ''}`}</div></div>`).join('')}</div></section>${note()}`
     : `${giftBar()}<div class="empty"><i class="lolly"></i><h2>Подарков пока нет</h2><p>Здесь появятся выигранные и присланные подарки.</p><button class="go" data-tab="cases" style="max-width:280px;margin:16px auto;color:#fff">К кейсам</button></div>`,
   friends: () => { const wait = S.inv.filter(x => x.free && !x.ready).length; return `<section class="rules"><h2 style="font-size:26px;margin:20px 0 6px">Друзья</h2><p>Пригласите двух друзей, и подарок из бесплатного кейса станет доступен.</p>
@@ -132,8 +144,8 @@ const deco = c => pick(rnd() < .5 ? c.show : extras(c.sec));
 function strip(c, g, done) { return Array.from({ length: WIN + 6 }, (_, i) => { if (i === WIN && done) return cell(c, g); if (c.show && !near(i) && (i === 1 || i === 3 || i !== 2 && rnd() < .5)) return cell(c, look(deco(c))); const x = roll(c); return cell(c, x && look(x)); }).join(''); }
 const honest = c => `<p class="shown">Выпадает только то, что в списке ниже. Серые карточки в ленте для красоты.${c?.face ? ` ${EXTRA[c.face]} в нём нет.` : ''}</p>`;
 // Ленты: одна на каждое открытие. Ячейка у стрелок крупнее, к краям они уменьшаются и тускнеют
-const reels = (rows, style = '') => `<div class="reels" style="--s:${SIZE[rows.length]}px"><i class="ptr"></i>${rows.map(h => `<div class="reel" ${style}><div class="strip">${h}</div></div>`).join('')}<i class="ptr low"></i></div>`;
-const reelStyle = () => '';
+const reels = (rows, style = '') => `<div class="reels" style="--s:${SIZE[rows.length]}px;${style}"><i class="ptr"></i>${rows.map(h => `<div class="reel"><div class="strip">${h}</div></div>`).join('')}<i class="ptr low"></i></div>`;
+const reelStyle = c => `--ac:${ACCENT[kOf(c)]}`;
 const pitch = () => SIZE[document.querySelectorAll('.strip').length] + GAP;
 const center = i => $('.reel').clientWidth / 2 - (i * pitch() + (pitch() - GAP) / 2);
 function put(st, x, w, step) {
@@ -152,7 +164,7 @@ document.addEventListener('visibilitychange', () => { if (live && !document.hidd
 function openCase(i) {
   cur = ALL[i]; multi = 1; const c = cur, p = c.price;
   $('#dlg').innerHTML = `<div class="dh"><button class="rb" data-close aria-label="Назад"><svg viewBox="0 0 20 20"><path d="M12.500 4L6.500 10l6 6"/></svg></button>${img(c.face || c.main, 'thumb')}<h2>${c.name}</h2><span class="price">${money(p)}</span></div>
-   ${reels([strip(c)], reelStyle(c))}
+   ${reels([strip(c)], reelStyle(c))}<span class="kls k${kOf(c)}">${KLASS[kOf(c)]}</span>
    <div class="pad"><div class="row two act"><button class="go" id="open"></button><button class="go duelgo" data-tobattle>В батл</button></div>${bar(true)}${c.show ? honest(c) : ''}
    <h3>Что может выпасть</h3><p class="shown">Расцветка и фон могут отличаться от картинки.</p>${c.gifts.map((x, k) => `<div class="pr"><div class="cell ${tier(c, x.g)}">${img(x.g)}</div><div>${nm(x.g)}<small>${money(val(x.g))}${reserve ? reserve.out.includes(x.g) ? ', закончился' : '' : ''}</small></div></div>`).join('')}
    ${c.half ? '' : `<div class="pr"><div class="cell back"><svg class="ic" style="width:28px;height:28px"><use href="#star"/></svg></div><div>Без подарка<small>${money(back(c))} вернётся на баланс</small></div></div>`}</div>`;
@@ -338,8 +350,7 @@ if (TG) {
   if (tgHas('7.7')) TG.disableVerticalSwipes(); // чтобы прокрутка вниз не закрывала приложение
 }
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('close', tgBack));
-function refilter() { flt.open = true; const y = scrollY; draw(); scrollTo(0, y); }
-document.addEventListener('toggle', e => { if (e.target.matches?.('.flt')) flt.open = e.target.open; }, true);
+function refilter() { const x = $('.themes')?.scrollLeft || 0, z = $('.caps')?.scrollLeft || 0, y = scrollY; draw(); scrollTo(0, y); $('.themes').scrollLeft = x; $('.caps').scrollLeft = z; }
 document.addEventListener('click', e => {
   const l = e.target.closest('.links a'); if (l && TG) { e.preventDefault(); TG.openTelegramLink(l.href); return; }
   const t = e.target.closest('button'); if (!t) return; const d = t.dataset;

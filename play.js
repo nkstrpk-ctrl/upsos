@@ -20,7 +20,7 @@ const ALLG = {
 };
 for (const k in ALLG) ALLG[k].t ||= GAMES[k].t;
 // data-on заполняет paintOnline: сколько людей сейчас играет
-const gameCard = k => { const g = ALLG[k]; return `<button class="gm s-${k}" data-game="${k}"><span class="art" aria-hidden="true">${g.art()}</span><span class="on" data-on="${k}" hidden></span>${g.pvp ? '<em>PvP</em>' : ''}<b>${g.t}</b></button>`; };
+const gameCard = k => { const g = ALLG[k]; return `<button class="gm" data-game="${k}" style="background-image:url(img/cov/${k}.webp)"><span class="lay l-${k}" aria-hidden="true">${img(`cov/${k}-h`)}${k === 'road' ? '' : img(`cov/${k}-f`, 'fr')}</span><span class="on" data-on="${k}" hidden></span>${g.pvp ? '<em>PvP</em>' : ''}<b>${g.t}</b></button>`; };
 VIEWS.games = () => lazy(`<section><h2 style="font-size:26px;margin-top:20px">Игры<small data-all></small></h2><div class="games">${Object.keys(ALLG).map(gameCard).join('')}</div></section>${note()}`);
 const prize = big => { prizeFx.on($('#res .big')); prizeFx.party(big); };
 
