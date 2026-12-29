@@ -39,6 +39,7 @@ async function ask(act, body) {
   try { r = await fetch(`${API}/api/${act}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-init-data': TG.initData }, body: JSON.stringify(body) }); j = await r.json(); }
   catch { throw new Error('Нет связи с сервером, попробуйте ещё раз'); }
   if (!r.ok) throw Object.assign(new Error(j.error || 'Сервер не ответил, попробуйте ещё раз'), { sub: j.sub });
+  if (j.online) { online = j.online; if (!j.live) paintOnline(); }
   if (j.live) { if (j.rate !== rate) { const i = cur ? ALL.indexOf(cur) : -1; setRate(j.rate); if (i >= 0) cur = ALL[i]; } S = { ...S, ...j.state }; ({ friendStars, minTopup, rules, me, reserve, owner, wins = [], buy: buyPct = 80 } = j); }
   return j;
 }
@@ -79,7 +80,7 @@ const caseList = () => {
   return l.map(([s, cs]) => `<section><h2>${s}</h2><div class="grid">${cs.map(card).join('')}</div></section>`).join('') || '<div class="empty" style="padding:36px 0"><p>Таких кейсов нет.</p><button class="go alt" data-freset>Сбросить фильтр</button></div>';
 };
 const VIEWS = {
-  cases: () => `<div class="top"><h1>Бесплатный кейс каждый день</h1><p>Подарок дороже $6 за двух друзей</p><button class="go white" data-free>${freeLeft() ? `Через <span data-left>${clock()}</span>` : 'Крутить'}</button><div class="lol">${img('snoopdogg').replace('<img', '<img style="width:54%;height:54%;left:10%;top:22%;rotate:-6deg"')}${img('springbasket').replace('<img', '<img style="width:38%;height:38%;left:48%;top:42%"')}</div></div>
+  cases: () => `${digest()}
     ${S.bonus ? `<p class="bonus">Ставка подарком: <b>${money(S.bonus)}.</b> Выберите любой кейс не дороже этой суммы.</p>` : ''}
     <details class="flt" ${flt.open ? 'open' : ''}><summary><svg viewBox="0 0 20 20"><path d="M2 5h16M5 10h10M8 15h4"/></svg>Фильтр<em>${(flt.price != null) + flt.secs.length || ''}</em></summary><div><b>Цена</b><p>${PRICES.map(([t], i) => `<button data-fp="${i}" aria-pressed="${flt.price === i}">${t}</button>`).join('')}</p><b>Тематика</b><p>${SECTIONS.map(([s], i) => `<button data-fs="${i}" aria-pressed="${flt.secs.includes(i)}">${s}</button>`).join('')}</p></div></details>
     <div id="caselist">${caseList()}</div>${note()}`,
@@ -107,7 +108,7 @@ function drawLive() {
 }
 // Экран перерисовывается, только если в нём что-то изменилось: иначе картинки мигают и телефон работает впустую
 let drawn;
-function draw(top) { drawLive(); const h = VIEWS[tab](); if (h !== drawn) $('#main').innerHTML = drawn = h; chrome(); if (top) scrollTo(0, 0); }
+function draw(top) { drawLive(); const h = VIEWS[tab](); if (h !== drawn) { $('#main').innerHTML = drawn = h; if (page) slideTo(page, false); } chrome(); paintOnline(); if (top) scrollTo(0, 0); }
 function go(t) { const was = tab; tab = VIEWS[t] ? t : 'cases'; if (location.hash.slice(1) !== tab) history.replaceState(null, '', '#' + tab); draw(true); if (tab !== was && !calmed) $('#main').animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'ease-out' }); }
 
 // При проигрыше в ленте видна сумма, которая вернётся на баланс
@@ -206,7 +207,7 @@ async function playFree() {
   await spin(freeStrip(g));
   busy = false; draw(); label();
   $('#res').innerHTML = `<div class="big" style="${bd(b)}">${img(g)}</div><div class="pad"><h2>${nm(g)}</h2><p>${x.ready ? 'Друзья уже есть, на подарок можно играть' : `Пригласите ${NEED} друзей с пополнением от ${friendStars} звёзд, чтобы сыграть на подарок`}</p><button class="go" data-goto="${x.ready ? 'gifts' : 'friends'}">${x.ready ? 'К моим подаркам' : 'Пригласить друзей'}</button><div class="row"><button class="go alt" data-ok>Позже</button></div></div>`;
-  $('#res').showModal(); tgBack();
+  $('#res').showModal(); tgBack(); prize();
 }
 // Каждые два друга открывают один подарок, начиная с самого старого
 function unlock() { for (let i = S.inv.length - 1; i >= 0 && S.friends >= NEED; i--) { const x = S.inv[i]; if (x.free && !x.ready) { x.ready = true; S.friends -= NEED; } } }
@@ -219,7 +220,7 @@ setInterval(() => { document.querySelectorAll('[data-left]').forEach(e => { if (
 function result(c, g, b, ret, p) {
   $('#res').innerHTML = g ? `<div class="big" style="${bd(b)}">${img(g)}</div><div class="pad"><h2>${nm(g)}</h2><p>Фон ${bdOf(b)[0]}, цена ${money(val(g))}</p><button class="go" data-ok>Забрать</button><div class="row"><button class="go alt" data-sellnow>Продать</button><button class="go alt" data-again>Ещё раз</button></div></div>`
     : `<div class="big" style="--a:#3a3132;--b:#1c1718"><span class="disp">${money(ret)}</span></div><div class="pad"><h2>Без подарка</h2><p>Эта сумма вернулась на баланс</p><button class="go" data-ok>Понятно</button><div class="row"><button class="go alt" data-again>Ещё раз за ${money(p)}</button></div></div>`;
-  $('#res').showModal(); tgBack();
+  $('#res').showModal(); tgBack(); if (g) prize(val(g) >= p * 3);
 }
 async function sell(i) {
   const x = S.inv[i];
@@ -308,6 +309,7 @@ document.addEventListener('click', e => {
   else if ('chan' in d) TG ? TG.openTelegramLink(`https://t.me/${CHANNEL}`) : open(`https://t.me/${CHANNEL}`);
   else if ('subbed' in d) act(async () => { try { await call('sub'); } catch (e) { throw new Error(e.sub ? 'Пока не видим подписку. Подпишитесь и нажмите ещё раз' : e.message); } $('#res').close(); toast('Спасибо! Кейсы открыты'); });
   else if ('rules' in d) openRules();
+  else if ('odds' in d) openOdds();
   else if ('accept' in d) act(() => call('accept')).then(ok => { if (ok) { $('#res').close(); toast('Готово, можно играть'); } });
   else if ('close' in d) { if (!busy) $('#dlg').close(); }
   else if ('ok' in d) $('#res').close();
