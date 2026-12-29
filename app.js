@@ -30,8 +30,16 @@ async function boot(ready) {
   const nap = ms => new Promise(r => setTimeout(r, ms));
   await Promise.race([Promise.all([ready, nap(500)]), nap(6000)]);
   const first = [...document.querySelectorAll('#main img')].filter(i => i.getBoundingClientRect().top < innerHeight);
-  await Promise.race([Promise.all([document.fonts?.ready, ...first.map(i => i.decode().catch(() => {}))]), nap(1500)]);
+  await Promise.race([Promise.all([document.fonts?.ready, ...first.map(i => i.decode().catch(() => {}))]), nap(2500)]);
   booted = true; loadOff();
+}
+// Открыли экран, а картинки ещё едут: показываем загрузку, пока видимые не готовы, но не дольше 2,5 секунды
+function settle(box) {
+  setTimeout(async () => {
+    const im = [...$(box).querySelectorAll('img')].filter(i => { const r = i.getBoundingClientRect(); return !(i.complete && i.naturalWidth) && r.width && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; });
+    if (!im.length || !booted) return; const off = loader();
+    await Promise.race([Promise.all(im.map(i => i.decode().catch(() => {}))), new Promise(r => setTimeout(r, 2500))]); off();
+  }, 0);
 }
 // Действия игрока, во время которых показывается загрузка. Фоновые запросы (state, arena, battles, game_watch) идут незаметно.
 const SHOWN = new Set(['play', 'free', 'sell', 'stake', 'withdraw', 'deposits', 'accept', 'sub', 'invoice', 'game_start', 'upgrade', 'merge', 'battle_new', 'battle_join', 'battle_cancel', 'arena_bet', 'arena_leave']);
@@ -79,7 +87,7 @@ const KLASS = ['', 'Карамель', 'Серебро', 'Золото', 'Аме
 const kOf = c => !c || c.price < 100 ? 1 : c.price < 300 ? 2 : c.price < 700 ? 3 : c.price < 1500 ? 4 : 5;
 const mixTo = (h, to, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * k + to * (1 - k)).toString(16).padStart(2, '0')).join('');
 // Обложка: подарки, которые выпадают в этом кейсе, без главной картинки в центре
-const pile = c => { const o = c.gifts.map(x => x.g).filter(g => g !== c.main).sort((a, b) => val(b) - val(a)).slice(0, 5); return `<span class="lay pile"><i class="pt" style="background-image:url(img/${o[0] || c.main}.webp)"></i>${(o.length ? o : [c.main]).map((g, i) => img(g, 'g' + (i + 1))).join('')}</span>`; };
+const pile = c => { const o = c.gifts.map(x => x.g).filter(g => g !== c.main).sort((a, b) => val(b) - val(a)).slice(0, 5); return `<span class="lay pile">${(o.length ? o : [c.main]).map((g, i) => img(g, 'g' + (i + 1))).join('')}</span>`; };
 const pileBg = c => `radial-gradient(circle at 50% 44%,${mixTo(c.color, 255, .62)},${c.color} 46%,${mixTo(c.color, 0, .5)} 100%)`;
 // «50 на 50»: поле пополам и ровно те два подарка, которые выпадают
 const SIDE = ['#2f6fd6', '#7a3ad0', '#c9303e', '#1a9a8c'];
@@ -119,13 +127,13 @@ function drawLive() {
   const real = wins.filter(w => GIFTS[w.g]), won = real.length >= 6;
   const list = won ? real : Object.keys(GIFTS).filter(g => !reserve?.out.includes(g)).sort((a, b) => GIFTS[b][1] - GIFTS[a][1]).slice(0, 24);
   const key = JSON.stringify([won, list, rate]); if (key === liveKey) return; liveKey = key;
-  const row = list.map(x => won ? `<span>${img(x.g)}${esc(mask(x.n))} <b>${nm(x.g)}</b></span>` : `<span>${img(x)}<b>${nm(x)}</b>${money(val(x))}</span>`).join('');
+  const row = list.map(x => won ? `<span>${img('t/' + x.g)}${esc(mask(x.n))} <b>${nm(x.g)}</b></span>` : `<span>${img('t/' + x)}<b>${nm(x)}</b>${money(val(x))}</span>`).join('');
   $('#live').innerHTML = `<span class="tag">${won ? 'Выигрыши' : 'Можно выиграть'}</span><div><div style="--t:${list.length * 3}s">${row}${row.replaceAll('<span', '<span aria-hidden="true"')}</div></div>`;
 }
 // Экран перерисовывается, только если в нём что-то изменилось: иначе картинки мигают и телефон работает впустую
 let drawn;
 function draw(top) { drawLive(); const h = VIEWS[tab](); if (h !== drawn) { $('#main').innerHTML = drawn = h; if (page) slideTo(page, false); } chrome(); paintOnline(); if (top) scrollTo(0, 0); }
-function go(t) { const was = tab; tab = VIEWS[t] ? t : 'cases'; if (location.hash.slice(1) !== tab) history.replaceState(null, '', '#' + tab); draw(true); if (tab !== was && !calmed) $('#main').animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'ease-out' }); }
+function go(t) { const was = tab; tab = VIEWS[t] ? t : 'cases'; if (location.hash.slice(1) !== tab) history.replaceState(null, '', '#' + tab); draw(true); if (tab !== was) settle('#main'); if (tab !== was && !calmed) $('#main').animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'ease-out' }); }
 
 // При проигрыше в ленте видна сумма, которая вернётся на баланс
 const lossCell = c => `<div class="cell back"><span><strong>${money(back(c))}</strong>на баланс</span></div>`;
@@ -169,7 +177,7 @@ function openCase(i) {
    <h3>Что может выпасть</h3><p class="shown">Расцветка и фон могут отличаться от картинки.</p>${c.gifts.map((x, k) => `<div class="pr"><div class="cell ${tier(c, x.g)}">${img(x.g)}</div><div>${nm(x.g)}<small>${money(val(x.g))}${reserve ? reserve.out.includes(x.g) ? ', закончился' : '' : ''}</small></div></div>`).join('')}
    ${c.half ? '' : `<div class="pr"><div class="cell back"><svg class="ic" style="width:28px;height:28px"><use href="#star"/></svg></div><div>Без подарка<small>${money(back(c))} вернётся на баланс</small></div></div>`}</div>`;
   if (!$('#dlg').open) $('#dlg').showModal(); tgBack();
-  $('#dlg').scrollTop = 0; idle(); label();
+  $('#dlg').scrollTop = 0; idle(); label(); settle('#dlg');
 }
 const byGift = c => S.bonus >= c.price; // хватает ли ставки подарком
 const starsFor = c => (multi - Math.min(multi, Math.floor(S.bonus / c.price))) * c.price; // сколько звёзд нужно на всю серию
@@ -248,7 +256,7 @@ function openFree() {
    <h3>Как забрать подарок</h3><ol><li>Пригласите двух друзей.</li><li>Каждый пополняет баланс минимум на ${friendStars} звёзд.</li><li>Сыграйте на подарок в кейсах. Выигрыш можно вывести, сам бесплатный подарок нельзя.</li></ol>
    <h3>Выпадает один из этих</h3>${FREE.map((g, k) => `<div class="pr"><div class="cell ${tier(null, g)}">${img(g)}</div><div>${nm(g)}<small>${money(val(g))}</small></div></div>`).join('')}</div>`;
   if (!$('#dlg').open) $('#dlg').showModal(); tgBack();
-  $('#dlg').scrollTop = 0; idle(); label();
+  $('#dlg').scrollTop = 0; idle(); label(); settle('#dlg');
 }
 async function playFree() {
   if (freeLeft()) return; sound.wake();

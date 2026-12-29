@@ -92,3 +92,14 @@ dialog,.dh{background:#0b080d}#res{background:linear-gradient(#1c161f,#100c12);b
 .bar3 button{background:linear-gradient(#ff8a66,#ff4b33 46%,#dd2f1b);box-shadow:inset 0 2px 0 #ffffff80,0 5px 0 #7a1409}
 .stage{border:0;box-shadow:inset 0 1px 0 #ffcf6a59,inset 0 -1px 0 #ffcf6a59}
 @media(prefers-reduced-motion:reduce){.pile img,.duo img,.lay img,.lv{animation:none!important}}
+
+/* ---------- Чтобы не тормозило ----------
+   Двигаются только большая обложка раздела и главное фото при запуске. Остальные карточки стоят, иначе на главной крутилось 200 анимаций сразу. */
+.gm:not(.wide) .lay img,.gm .lay::before,.gm .lay::after,.lv,.crest,.gm.cs.k5{animation:none!important}
+.lay.flat img{filter:none;transition:scale .2s}.gm:active .lay.flat img{scale:1.05}
+.gm:not(.wide) .pile .g1{rotate:-4deg}.gm:not(.wide) .pile .g2{rotate:4deg}.gm:not(.wide) .pile .g3{rotate:5deg}.gm:not(.wide) .pile .g4{rotate:-5deg}
+.gm:not(.wide) .duo .u1{rotate:-4deg}.gm:not(.wide) .duo .u2{rotate:5deg}
+.gm:is(.k3,.k4,.k5) .lay::after{background-position:46% 0;opacity:.35}.k5 .lay::before{opacity:.8}
+.hv{animation:heroin 1.6s cubic-bezier(.2,.7,.2,1)}@keyframes heroin{from{transform:scale(1.09)}}
+.go:disabled{opacity:1;filter:saturate(.45) brightness(.62);color:#fff}
+@media(prefers-reduced-motion:reduce){.hv,.crest{animation:none}}

@@ -26,7 +26,7 @@ const NEWS = [
 ];
 // Дайджест наверху главной: листается пальцем и сам
 let page = 0;
-const digest = () => `<div class="hero">${calmed ? '<img class="hv" src="img/v/hero.webp" alt="">' : '<video class="hv" src="img/v/hero.mp4" poster="img/v/hero.webp" muted autoplay loop playsinline aria-hidden="true"></video>'}<div class="in"><h1>Открой кейс,<br>забери подарок</h1><p>${NEWS[0].p}. Крутить можно раз в день.</p>${NEWS[0].b()}</div></div>
+const digest = () => `<div class="hero"><img class="hv" src="img/v/hero.webp" alt="" fetchpriority="high"><div class="in"><h1>Открой кейс,<br>забери подарок</h1><p>${NEWS[0].p}. Крутить можно раз в день.</p>${NEWS[0].b()}</div></div>
   <div class="tiles"><button class="tile t1" data-tab="friends"><b>Друзья</b><span>Двое открывают бесплатный подарок</span><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-5 3-7 7-7s7 2 7 7M16 4.500a4 4 0 0 1 0 7M18.500 14.500c2.300.8 3.500 3 3.500 6.500"/></svg></button><button class="tile t2" data-odds><b>Шансы</b><span>Что вернётся игрокам и кто решает исход</span><svg viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.500 9-8 11-4.500-2-8-6-8-11V5zM8.500 12l2.500 2.500 4.500-5"/></svg></button></div>
   <section class="hgames"><h2>Игры<small data-all></small><button class="more" data-tab="games">Все</button></h2><div class="hrow">${Object.keys(ALLG).map(gameCard).join('')}</div></section>`;
 const slideTo = (i, smooth = true) => { const s = $('#slides'); if (s) s.scrollTo({ left: i * s.clientWidth, behavior: smooth && !calmed ? 'smooth' : 'instant' }); };
