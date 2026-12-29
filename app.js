@@ -11,8 +11,30 @@ let S = { ...START };
 try { S = { ...S, ...JSON.parse(localStorage.getItem('upsos-stars') || '{}') }; } catch {}
 const save = () => { if (!live) try { localStorage.setItem('upsos-stars', JSON.stringify(S)); } catch {} };
 
+// ---------- Экран загрузки ----------
+const calmed = matchMedia('(prefers-reduced-motion:reduce)').matches;
+let loads = 0, loadT, booted = false;
+const loadOff = () => { const e = $('#load'); e.classList.add('off'); clearTimeout(loadT); loadT = setTimeout(() => { if (!loads && e.popover) e.hidePopover(); }, 400); };
+// Показывается, только если сервер отвечает дольше 0,3 секунды, чтобы не мигать на быстрых ответах
+function loader() {
+  let done = false; loads++;
+  const t = setTimeout(() => { if (!booted) return; const e = $('#load'); clearTimeout(loadT); if (!e.showPopover) return; if (!e.popover) e.popover = 'manual'; e.classList.add('busy'); if (e.matches(':popover-open')) e.hidePopover(); e.showPopover(); requestAnimationFrame(() => { if (loads) e.classList.remove('off'); }); }, 300);
+  return () => { if (done) return; done = true; clearTimeout(t); if (!--loads && booted) loadOff(); };
+}
+// Запуск: ждём ответ сервера, шрифты и первые картинки, но не дольше 6 секунд
+async function boot(ready) {
+  const nap = ms => new Promise(r => setTimeout(r, ms));
+  await Promise.race([Promise.all([ready, nap(500)]), nap(6000)]);
+  const first = [...document.querySelectorAll('#main img')].filter(i => i.getBoundingClientRect().top < innerHeight);
+  await Promise.race([Promise.all([document.fonts?.ready, ...first.map(i => i.decode().catch(() => {}))]), nap(1500)]);
+  booted = true; loadOff();
+}
+// Действия игрока, во время которых показывается загрузка. Фоновые запросы (state, arena, battles, game_watch) идут незаметно.
+const SHOWN = new Set(['play', 'free', 'sell', 'stake', 'withdraw', 'deposits', 'accept', 'sub', 'invoice', 'game_start', 'upgrade', 'merge', 'battle_new', 'battle_join', 'battle_cancel', 'arena_bet', 'arena_leave']);
+
 // ---------- Сервер ----------
-async function call(act, body = {}) {
+async function call(act, body = {}) { const off = SHOWN.has(act) ? loader() : () => {}; try { return await ask(act, body); } finally { off(); } }
+async function ask(act, body) {
   let r, j;
   try { r = await fetch(`${API}/api/${act}`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-init-data': TG.initData }, body: JSON.stringify(body) }); j = await r.json(); }
   catch { throw new Error('Нет связи с сервером, попробуйте ещё раз'); }
@@ -26,7 +48,8 @@ async function act(f) { if (busy) return; busy = true; try { return await f() ??
 
 
 const money = n => `<svg class="ic"><use href="#star"/></svg>${n.toLocaleString('ru-RU')}`;
-const img = (g, cls = '') => `<img src="img/${g}.webp" alt="" class="${cls}">`;
+const img = (g, cls = '') => `<img src="img/${g}.webp" alt="" decoding="async" class="${cls}">`;
+const lazy = h => h.replaceAll('<img', '<img loading="lazy"'); // картинки ниже экрана грузятся, когда до них долистали
 // Фон: номер из списка или сам фон настоящего подарка [название, центр, край]
 const bdOf = b => Array.isArray(b) ? b : BACKDROPS[b];
 const bd = b => { const [, x, y] = bdOf(b); return `--a:${x};--b:${y}`; };
@@ -46,7 +69,7 @@ const memo = f => { const m = {}; return k => m[k] ||= f(k); };
 const LOLLY = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200"><defs><radialGradient id="s" cx=".36" cy=".3" r=".78"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="C3" stop-opacity=".55"/></radialGradient></defs><circle r="98" fill="C1"/><path d="M0 0Q35.3 -49.4 98.0 0.0A98 98 0 0 1 92.1 33.5Q50.1 -34.4 0 0ZM0 0Q58.8 -15.1 75.1 63.0A98 98 0 0 1 49.0 84.9Q60.5 5.9 0 0ZM0 0Q54.8 26.2 17.0 96.5A98 98 0 0 1 -17.0 96.5Q42.5 43.4 0 0ZM0 0Q25.1 55.3 -49.0 84.9A98 98 0 0 1 -75.1 63.0Q4.7 60.6 0 0ZM0 0Q-16.3 58.5 -92.1 33.5A98 98 0 0 1 -98.0 0.0Q-35.3 49.4 0 0ZM0 0Q-50.1 34.4 -92.1 -33.5A98 98 0 0 1 -75.1 -63.0Q-58.8 15.1 0 0ZM0 0Q-60.5 -5.9 -49.0 -84.9A98 98 0 0 1 -17.0 -96.5Q-54.8 -26.2 0 0ZM0 0Q-42.5 -43.4 17.0 -96.5A98 98 0 0 1 49.0 -84.9Q-25.1 -55.3 0 0ZM0 0Q-4.7 -60.6 75.1 -63.0A98 98 0 0 1 92.1 -33.5Q16.3 -58.5 0 0Z" fill="C2"/><circle r="98" fill="url(#s)"/><path d="M-74-30A80 80 0 0 1-26-75" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".55"/></svg>';
 // Леденец под подарком в цвете кейса
 const lolly = memo(h => { const mix = (x, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * k + x * (1 - k)).toString(16).padStart(2, '0')).join(''); return `url("data:image/svg+xml,${encodeURIComponent(LOLLY.replaceAll('C1', h).replaceAll('C2', mix(0, .84)).replaceAll('C3', mix(0, .3)))}")`; });
-const card = c => `<button class="case ${sold(c) ? 'sold' : ''}" data-case="${ALL.indexOf(c)}" ${c.half ? '' : `style='--l:${lolly(c.color)};--c:${c.color}'`}><span class="cover ${c.half ? 'half' : ''}">${c.half ? '<i></i>' : ''}${img(c.face || c.main, 'm')}${c.face ? `<em>Приз: ${nm(c.main)}</em>` : ''}${c.half ? img(c.side[0], 'n') : (c.face ? [c.main, ...c.side] : c.side).slice(0, 2).map((g, i) => img(g, 's s' + (i + 1))).join('')}</span><span class="foot"><b>${c.name}</b><span class="price">${money(c.price)}</span></span></button>`;
+const card = c => lazy(`<button class="case ${sold(c) ? 'sold' : ''}" data-case="${ALL.indexOf(c)}" ${c.half ? '' : `style='--l:${lolly(c.color)};--c:${c.color}'`}><span class="cover ${c.half ? 'half' : ''}">${c.half ? '<i></i>' : ''}${img(c.face || c.main, 'm')}${c.face ? `<em>Приз: ${nm(c.main)}</em>` : ''}${c.half ? img(c.side[0], 'n') : (c.face ? [c.main, ...c.side] : c.side).slice(0, 2).map((g, i) => img(g, 's s' + (i + 1))).join('')}</span><span class="foot"><b>${c.name}</b><span class="price">${money(c.price)}</span></span></button>`);
 
 const giftBar = () => `<div class="bar3"><button data-gifts="send"><svg viewBox="0 0 24 24"><path d="M12 4v12M6 11l6 6 6-6M4 21h16"/></svg>Прислать</button><button data-gifts="sell"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8zM8 9h.01"/></svg>Продать</button><button data-gifts="out"><svg viewBox="0 0 24 24"><path d="M12 17V4M6 10l6-6 6 6M4 21h16"/></svg>Вывести</button></div>`;
 // Фильтр кейсов по цене и тематике
@@ -59,7 +82,7 @@ const VIEWS = {
   cases: () => `<div class="top"><h1>Бесплатный кейс каждый день</h1><p>Подарок дороже $6 за двух друзей</p><button class="go white" data-free>${freeLeft() ? `Через <span data-left>${clock()}</span>` : 'Крутить'}</button><div class="lol">${img('snoopdogg').replace('<img', '<img style="width:54%;height:54%;left:10%;top:22%;rotate:-6deg"')}${img('springbasket').replace('<img', '<img style="width:38%;height:38%;left:48%;top:42%"')}</div></div>
     ${S.bonus ? `<p class="bonus">Ставка подарком: <b>${money(S.bonus)}.</b> Выберите любой кейс не дороже этой суммы.</p>` : ''}
     <details class="flt" ${flt.open ? 'open' : ''}><summary><svg viewBox="0 0 20 20"><path d="M2 5h16M5 10h10M8 15h4"/></svg>Фильтр<em>${(flt.price != null) + flt.secs.length || ''}</em></summary><div><b>Цена</b><p>${PRICES.map(([t], i) => `<button data-fp="${i}" aria-pressed="${flt.price === i}">${t}</button>`).join('')}</p><b>Тематика</b><p>${SECTIONS.map(([s], i) => `<button data-fs="${i}" aria-pressed="${flt.secs.includes(i)}">${s}</button>`).join('')}</p></div></details>
-    <div id="cases">${caseList()}</div>${note()}`,
+    <div id="caselist">${caseList()}</div>${note()}`,
   fifty: () => `<section><h2 style="font-size:26px;margin-top:20px">50 на 50</h2><p style="margin:0 0 16px;color:var(--dim)">Подарок выпадает всегда: либо главный, либо второй, который дешевле кейса.</p><div class="grid">${FIFTY.map(card).join('')}</div></section>${note()}`,
   gifts: () => S.inv.length ? `<section><h2 style="font-size:26px;margin-top:20px">Мои подарки</h2><p style="margin:0 0 16px;color:var(--dim)">${S.inv.length} шт. на ${money(S.inv.reduce((a, x) => a + (x.v ?? val(x.g)), 0))}</p>${giftBar()}<div class="grid">${S.inv.map((x, i) => `<div class="inv"><div class="pic" style="${bd(x.b)}">${img(x.g)}</div><div class="t">${nm(x.g)}<small>${x.free ? 'Бесплатный кейс' : x.dep ? 'Ваш подарок' : `Фон ${bdOf(x.b)[0]}`}</small>${x.free ? x.ready ? `<button data-stake="${i}" class="hot">Сыграть на него</button><small class="why">Вывести можно подарок, который на него выиграете</small>` : `<button data-tab="friends">Друзья: ${Math.min(S.friends, NEED)} из ${NEED}</button><small class="why">Откроется, когда ${NEED} друга пополнят баланс от ${friendStars} звёзд</small>` : x.held ? `<small class="why">Заявка на проверке. Подарок придёт, как только мы её подтвердим</small>` : x.status === 'out' ? `<small class="why">Ждёт передачи</small>${owner ? `<button data-owner>Написать @${owner}</button><small class="why">Отправьте любое сообщение, и подарок придёт сам</small>` : ''}` : `<button data-sell="${i}">Продать за ${money(x.v ?? val(x.g))}</button><button data-out="${i}">${x.dep ? 'Забрать обратно' : 'Вывести'}</button>${x.fee ? `<small class="why">Комиссия Telegram ${money(x.fee)}</small>` : ''}`}</div></div>`).join('')}</div></section>${note()}`
     : `${giftBar()}<div class="empty"><i class="lolly"></i><h2>Подарков пока нет</h2><p>Здесь появятся выигранные и присланные подарки.</p><button class="go" data-tab="cases" style="max-width:280px;margin:16px auto;color:#fff">К кейсам</button></div>`,
@@ -82,8 +105,10 @@ function drawLive() {
   const row = list.map(x => won ? `<span>${img(x.g)}${esc(mask(x.n))} <b>${nm(x.g)}</b></span>` : `<span>${img(x)}<b>${nm(x)}</b>${money(val(x))}</span>`).join('');
   $('#live').innerHTML = `<span class="tag">${won ? 'Выигрыши' : 'Можно выиграть'}</span><div><div style="--t:${list.length * 3}s">${row}${row.replaceAll('<span', '<span aria-hidden="true"')}</div></div>`;
 }
-function draw(top) { drawLive(); $('#main').innerHTML = VIEWS[tab](); chrome(); if (top) scrollTo(0, 0); }
-function go(t) { tab = VIEWS[t] ? t : 'cases'; if (location.hash.slice(1) !== tab) history.replaceState(null, '', '#' + tab); draw(true); }
+// Экран перерисовывается, только если в нём что-то изменилось: иначе картинки мигают и телефон работает впустую
+let drawn;
+function draw(top) { drawLive(); const h = VIEWS[tab](); if (h !== drawn) $('#main').innerHTML = drawn = h; chrome(); if (top) scrollTo(0, 0); }
+function go(t) { const was = tab; tab = VIEWS[t] ? t : 'cases'; if (location.hash.slice(1) !== tab) history.replaceState(null, '', '#' + tab); draw(true); if (tab !== was && !calmed) $('#main').animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'ease-out' }); }
 
 // При проигрыше в ленте видна сумма, которая вернётся на баланс
 const lossCell = c => `<div class="cell back"><span><strong>${money(back(c))}</strong>на баланс</span></div>`;
@@ -142,8 +167,12 @@ async function play() {
 }
 async function spin(html) {
   const st = $('.strip'); st.innerHTML = html; $('#dlg').scrollTo({ top: 0 });
-  const end = center(WIN) + (rnd() - .5) * 90; st.style.transform = `translateX(${end}px)`;
-  if (S.fast || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const end = center(WIN) + (rnd() - .5) * 90, stop = () => { st.style.transform = `translateX(${end}px)`; };
+  if (S.fast || calmed) return stop();
+  // Лента стартует, когда её картинки загружены, но ждёт не дольше секунды
+  st.style.transform = `translateX(${center(2)}px)`;
+  await Promise.race([Promise.all([...st.querySelectorAll('img')].map(i => i.decode().catch(() => {}))), new Promise(r => setTimeout(r, 1000))]);
+  stop();
   const a = st.animate([{ transform: `translateX(${center(2)}px)` }, { transform: `translateX(${end}px)` }], { duration: 4600, easing: 'cubic-bezier(.12,.7,.12,1)' });
   await a.finished.catch(() => {}); await new Promise(r => setTimeout(r, 350));
 }

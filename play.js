@@ -19,7 +19,7 @@ const ALLG = {
   arena: { t: 'Арена', pvp: 1, how: 'Все ставят в общий банк. Чем больше ставка, тем больше ваша зона. Мяч остановится в зоне победителя, он получает 80% банка.', c: 'split', art: () => '<svg class="full" viewBox="0 0 120 120"><path d="M0 0h70L52 62 0 78z" fill="#ff4b33"/><path d="M70 0h50v84L52 62z" fill="#fff0e9"/><path d="M0 78l52-16 68 22v36H0z" fill="#3a3132"/><circle cx="66" cy="50" r="8" fill="#fff" stroke="#000" stroke-width="2"/></svg>' },
 };
 for (const k in ALLG) ALLG[k].t ||= GAMES[k].t;
-VIEWS.games = () => `<section><h2 style="font-size:26px;margin-top:20px">Игры</h2><div class="games">${Object.entries(ALLG).map(([k, g]) => `<button class="gm ${g.c}" data-game="${k}"><span class="art" aria-hidden="true">${g.art()}</span>${g.pvp ? '<em>PvP</em>' : ''}<b>${g.t}</b></button>`).join('')}</div></section>${note()}`;
+VIEWS.games = () => lazy(`<section><h2 style="font-size:26px;margin-top:20px">Игры</h2><div class="games">${Object.entries(ALLG).map(([k, g]) => `<button class="gm ${g.c}" data-game="${k}"><span class="art" aria-hidden="true">${g.art()}</span>${g.pvp ? '<em>PvP</em>' : ''}<b>${g.t}</b></button>`).join('')}</div></section>${note()}`);
 
 // ---------- Общее ----------
 let G = null, bet = 50, opts = { mines: 0, plinko: 0, road: 1, house: 1 }, auto = '', round = null, gen = 0;
@@ -257,6 +257,6 @@ go(location.hash.slice(1) || 'cases');
 // Сервер решает, кому открыта игра на звёзды. Остальные видят демо.
 if (API && TG && !DEMO) {
   const demo = S; S = { ...START, star: 0, fast: S.fast, accepted: false };
-  call('state').then(j => { live = j.live; if (!live) S = demo; draw(); if ($('#open')) label(); if (live && !S.accepted) openRules(); })
-    .catch(e => { S = demo; draw(); toast(e.message); });
-}
+  boot(call('state').then(j => { live = j.live; if (!live) S = demo; draw(); if ($('#open')) label(); if (live && !S.accepted) openRules(); })
+    .catch(e => { S = demo; draw(); toast(e.message); }));
+} else boot();
