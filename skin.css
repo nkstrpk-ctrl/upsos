@@ -86,7 +86,7 @@ section h2{font-size:24px;font-weight:900;display:flex;align-items:center;gap:14
 .kls{display:block;width:fit-content;position:relative;z-index:3;margin:-14px auto 4px;padding:7px 18px 8px;border-radius:20px;font:900 13px/1 var(--disp);background:var(--m);color:var(--mt,#fff0e9);box-shadow:inset 0 1px 0 #fff9,0 0 0 2px #0b0608,0 0 22px var(--gl)}.kls.k1{background:linear-gradient(#ff8a66,#e0341f)}.kls.k4{background:linear-gradient(#d58aff,#9a35ec 46%,#6d14c4 54%,#a54af0)}
 .rbar button{background:linear-gradient(#2c232e,#17121a);box-shadow:inset 0 1px 0 #ffffff2b}.rbar [aria-pressed=true]{background:linear-gradient(#fff1b8,#ffc93c 55%,#e39a1c);color:#2a1204}
 /* Окна */
-dialog,.dh{background:#0b080d}#res{background:linear-gradient(#1c161f,#100c12);box-shadow:inset 0 0 0 1px #ffffff1f,0 30px 80px #000}
+dialog:focus{outline:0}dialog,.dh{background:#0b080d}#res{background:linear-gradient(#1c161f,#100c12);box-shadow:inset 0 0 0 1px #ffffff1f,0 30px 80px #000}
 #res .big{background:radial-gradient(closest-side at 50% 50%,color-mix(in srgb,var(--a) 62%,#0d0a10),#0d0a10)}#res .big::before{display:none}#res .big img{animation:sway 3.6s ease-in-out infinite}
 .inv{border:0;border-radius:24px;box-shadow:inset 0 0 0 1px #ffffff1f,0 6px 0 #0a0406}.inv button{background:linear-gradient(#473032,#201315);box-shadow:inset 0 1px 0 #ffffff2e}.inv button.hot{background:linear-gradient(#ff8a66,#dd2f1b)}
 .bar3 button{background:linear-gradient(#ff8a66,#ff4b33 46%,#dd2f1b);box-shadow:inset 0 2px 0 #ffffff80,0 5px 0 #7a1409}
@@ -154,6 +154,8 @@ dialog,.dh{background:#0b080d}#res{background:linear-gradient(#1c161f,#100c12);b
   #dlg>.reels{padding-block:56px}#dlg:not(:has(>.scene))>.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:28px;padding:18px 32px 32px}#dlg:not(:has(>.scene))>.pad>:not(.pr){grid-column:1/-1}#dlg>.pad>.act,#dlg>.pad>.rbar,#dlg>.pad>#open{width:100%;max-width:620px;justify-self:center}
   .ttl{margin:52px 0 22px}.pzs{gap:14px}.pz{flex-basis:calc(25% - 11px);padding:16px 18px 18px}.pz img{width:132px;height:124px}.pz>.ic{height:124px}.pz b,.pz span{font-size:18px}.pz{transition:transform .2s}.pz:hover{transform:translateY(-4px)}
   .grid.mr{grid-template-columns:repeat(6,minmax(0,1fr))}
+  /* Полный экран в Telegram: место под его кнопки сверху */
+  :root{--st:calc(var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px))}header{padding-top:var(--st)}#dlg,#pay{height:calc(100% - 56px - var(--st));margin:calc(28px + var(--st)) auto 28px}
   .tb{padding:0 24px;height:64px}#dlg>.dh{top:64px;padding:12px 24px}#dlg>.live .tag{margin-left:24px}
   #res{max-width:460px}
 }

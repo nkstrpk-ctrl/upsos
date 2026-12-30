@@ -155,7 +155,15 @@ const others = c => { const p = c?.price ?? 0, far = x => Math.abs(x.price - p) 
 const more = c => { const l = others(c); return l.length ? `${ttl('Ещё кейсы')}<div class="grid mr">${l.map(x => card(x)).join('')}</div>` : ''; };
 let cur, busy = false;
 // На широком экране лента длиннее: с какой ячейки старт, где выигрыш и сколько ячеек после него
-const WIDE = matchMedia('(min-width:1000px)').matches, FROM = WIDE ? 8 : 2, WIN = FROM + 32, TAIL = WIDE ? 10 : 6, SIZE = [0, 132, 108, 92, 80, 72], GAP = 12;
+// Окно может стать широким уже после запуска: Telegram на компьютере раскрывает его на весь экран
+const wideMq = matchMedia('(min-width:1000px)'), SIZE = [0, 132, 108, 92, 80, 72], GAP = 12;
+let FROM, WIN, TAIL; const measure = () => { const w = wideMq.matches; FROM = w ? 8 : 2; WIN = FROM + 32; TAIL = w ? 10 : 6; }; measure();
+function rewide() {
+  if (busy) return void setTimeout(rewide, 400);
+  measure(); const r = $('#dlg > .reels'); if (r) { r.outerHTML = cur ? reels(Array.from({ length: multi }, () => strip(cur)), reelStyle(cur)) : reels([freeStrip()]); idle(); }
+}
+wideMq.addEventListener('change', rewide);
+addEventListener('resize', () => { if (!busy && $('#dlg > .reels') && !$('.reel.done')) idle(); });
 let multi = 1; // сколько кейсов открываем за раз
 // Лента: случайные исходы с настоящими шансами в разных расцветках и примерно половина подарков для красоты со всей тематики.
 // Подарки для красоты никогда не стоят рядом с выигрышем, чтобы не казалось, что почти повезло. Что выпадает на самом деле, написано над кнопкой.
@@ -372,10 +380,16 @@ const topDialog = () => ['#res', '#pay', '#dlg'].map(s => $(s)).find(d => d.open
 function tgBack() { if (tgHas('6.1')) topDialog() ? TG.BackButton.show() : TG.BackButton.hide(); }
 if (TG) {
   TG.ready(); TG.expand();
+  // На компьютере просим полный экран, чтобы открылась широкая версия. Если Telegram отказал, пробуем ещё раз по первому нажатию. Выйти можно клавишей Esc.
+  if (tgHas('8.0') && ['tdesktop', 'macos', 'unigram', 'web', 'weba', 'webk'].includes(TG.platform) && screen.width >= 1000) {
+    const full = () => { if (!TG.isFullscreen && innerWidth < 1000) try { TG.requestFullscreen(); } catch {} };
+    full(); TG.onEvent('fullscreenFailed', () => document.addEventListener('click', full, { once: true }));
+  }
   if (tgHas('6.1')) { TG.setHeaderColor('#000000'); TG.setBackgroundColor('#000000'); TG.BackButton.onClick(() => { if (!busy) topDialog()?.close(); }); }
   if (tgHas('7.7')) TG.disableVerticalSwipes(); // чтобы прокрутка вниз не закрывала приложение
 }
-document.querySelectorAll('dialog').forEach(d => d.addEventListener('close', tgBack));
+// Окно открывается без рамки на первой кнопке: фокус получает само окно
+document.querySelectorAll('dialog').forEach(d => { d.addEventListener('close', tgBack); const show = d.showModal.bind(d); d.showModal = () => { show(); d.focus({ preventScroll: true }); }; });
 function refilter() { const x = $('.themes')?.scrollLeft || 0, z = $('.caps')?.scrollLeft || 0, y = scrollY; draw(); scrollTo(0, y); $('.themes').scrollLeft = x; $('.caps').scrollLeft = z; }
 document.addEventListener('click', e => {
   const l = e.target.closest('.links a'); if (l && TG) { e.preventDefault(); TG.openTelegramLink(l.href); return; }
