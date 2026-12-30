@@ -143,7 +143,9 @@ const VIEWS = {
     ${live ? '' : `<div class="demo"><b>Кнопки для проверки</b><p>В настоящем приложении их не будет.</p><button class="go alt" data-demof>Друг пополнил на ${friendStars} звёзд</button><button class="go alt" data-demot>Сбросить таймер кейса</button></div>`}</section>${note()}`; }
 };
 const links = () => `<p class="links"><a href="https://t.me/${CHANNEL}" target="_blank" rel="noopener">Новости</a><a href="https://t.me/${SUPPORT}" target="_blank" rel="noopener">Поддержка</a></p>`;
-const note = () => links() + (live ? '<p class="note">18+. Средние цены подарков на 28.12.2026. <button class="lnk" data-rules>Правила</button></p>' : '<p class="note">18+. Демо-версия: баланс игровой, платежей и вывода нет. Средние цены подарков на 28.12.2026.</p>');
+// Возврат написан внизу каждого раздела: в «Инструкции» его больше нет, а знать его игрок должен до ставки
+const odds = () => `Азартная игра: из 100 звёзд в среднем возвращается ${Math.round(CASE_RTP * 100)} в кейсах${Object.entries(CASE_OWN).map(([n, r]) => ` (в кейсе «${n}» ${Math.round(r * 100)})`).join('')}, около 86 в «50 на 50» и ${Math.round(RTP * 100)} в играх. Мишка считается за ${BEAR.worth}.`;
+const note = () => links() + `<p class="note">18+. ${odds()} ${live ? 'Средние цены подарков на 28.12.2026. <button class="lnk" data-rules>Правила</button>' : 'Демо-версия: баланс игровой, платежей и вывода нет. Средние цены подарков на 28.12.2026.'}</p>`;
 // Строка сверху: настоящие выигрыши игроков, их присылает сервер. Пока их мало, крутятся подарки из кейсов с подписью «Можно выиграть».
 let wins = [], liveKey, liveRow = '', liveT = 60;
 const mask = n => { const x = n.replace(/^@/, ''); return [...x].slice(0, 2).join('') + '***'; };
