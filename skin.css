@@ -123,6 +123,16 @@ dialog,.dh{background:#0b080d}#res{background:linear-gradient(#1c161f,#100c12);b
 /* ---------- Безопасность ---------- */
 #res:has(.safe){max-width:760px;height:auto;max-height:calc(100% - 32px);text-align:left}.sh{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 14px 12px 20px;background:#1c161f;box-shadow:0 1px 0 #ffffff1f}.sh h2{margin:0;font-size:22px}.sh .rb svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.500;stroke-linecap:round}
 .sbody{padding:4px 20px 22px}.sbody section{padding:18px 0;border-bottom:1px solid #ffffff1a}.sbody h3{display:flex;align-items:center;gap:11px;margin:0 0 10px;font-size:18px;line-height:1.2}.sbody h3 i{flex:none;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:#ffc93c;color:#2a1204;font:900 13px/1 var(--disp)}.sbody ul{margin:0;padding:0;list-style:none;display:grid;gap:9px}.sbody li{position:relative;padding-left:18px;font-size:16px;line-height:1.45;color:#e9dfe4}.sbody li::before{content:'';position:absolute;left:3px;top:.6em;width:6px;height:6px;border-radius:50%;background:#ff4b33}.sbody .go{margin-top:20px}
+/* ---------- Под кейсом: призы и другие кейсы ---------- */
+.ttl{display:flex;align-items:center;justify-content:center;gap:14px;margin:38px 0 16px;font-size:clamp(20px,5.6vw,34px);text-align:center;text-wrap:balance}.ttl i{flex:none;width:9px;height:9px;border-radius:3px;rotate:45deg;background:linear-gradient(135deg,#ffdf7a,#ff4b33)}
+.shown.mid{text-align:center}.ttl+.shown{margin-top:-8px}
+.pzs{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.pz{--z:#8d8794;position:relative;flex:0 0 calc(50% - 5px);min-width:0;display:flex;flex-direction:column;padding:12px 14px 14px;border-radius:18px;background:radial-gradient(70% 46% at 50% 0,color-mix(in srgb,var(--z) 62%,#0000),#0000),linear-gradient(color-mix(in srgb,var(--z) 46%,#120d16),color-mix(in srgb,var(--z) 13%,#120d16) 62%,color-mix(in srgb,var(--z) 38%,#120d16));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--z) 55%,#0000),inset 0 -5px 0 var(--z)}
+.z1{--z:#3f8cf0}.z2{--z:#8b5cf6}.z3{--z:#f0487f}.z4{--z:#f5a91f}
+.pz img,.pz>.ic{align-self:center;width:min(100%,112px);height:104px;object-fit:contain;margin:2px 0 10px;filter:drop-shadow(0 8px 8px #0007)}.pz>.ic{width:64px}
+.pz b{font-weight:700;font-size:16px;line-height:1.2;overflow-wrap:anywhere}.pz span{display:flex;align-items:center;gap:5px;margin-top:4px;padding-bottom:3px;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums}.pz.gone img{filter:grayscale(1);opacity:.45}.pz.gone span{color:var(--dim)}
+.z5{--z:#c98a4b}.strip .cell.cell.cell.mishka{--t:#c98a4b;background:radial-gradient(90% 60% at 50% 108%,#c98a4b8c,#0000),linear-gradient(165deg,#5a3d27,#2b1c12);box-shadow:inset 0 0 0 1.5px #c98a4b}.mr{padding-bottom:34px}.pz small{color:var(--dim);font-size:14px;padding-bottom:3px}.loot .no img{opacity:1}
+@media(min-width:640px){.pz{flex-basis:calc(25% - 8px)}}
 /* ---------- Широкая версия для компьютера ---------- */
 @media(min-width:1000px){
   :root{--side:104px}body{padding-left:var(--side);overflow-x:clip}.wrap{max-width:1360px;padding:0 32px}main.wrap{padding-bottom:48px}
@@ -137,6 +147,8 @@ dialog,.dh{background:#0b080d}#res{background:linear-gradient(#1c161f,#100c12);b
   #dlg>#ctl .pickg{flex-wrap:wrap;overflow:visible;margin:0;padding:4px 0 8px}#dlg>#ctl .pickg button{width:calc(33.33% - 7px)}
   .uwheel{width:min(30vw,380px)}.uside{max-width:190px}.uside>img,.ustack{width:150px}.uq{width:120px}.uside span{font-size:18px}.ucore b{font-size:38px}.ucore small{font-size:20px}.scene .stage.upgrade{padding:0 28px;gap:20px}
   #dlg>.reels{padding-block:56px}#dlg:not(:has(>.scene))>.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:28px;padding:18px 32px 32px}#dlg:not(:has(>.scene))>.pad>:not(.pr){grid-column:1/-1}#dlg>.pad>.act,#dlg>.pad>.rbar,#dlg>.pad>#open{width:100%;max-width:620px;justify-self:center}
+  .ttl{margin:52px 0 22px}.pzs{gap:14px}.pz{flex-basis:calc(25% - 11px);padding:16px 18px 18px}.pz img{width:132px;height:124px}.pz>.ic{height:124px}.pz b,.pz span{font-size:18px}.pz{transition:transform .2s}.pz:hover{transform:translateY(-4px)}
+  .grid.mr{grid-template-columns:repeat(6,minmax(0,1fr))}
   #res{max-width:460px}
 }
 @media(min-width:1500px){.grid{grid-template-columns:repeat(6,minmax(0,1fr))}.wrap,.hero .in{max-width:1560px}}

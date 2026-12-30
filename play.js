@@ -218,8 +218,8 @@ async function doMerge() {
 let room = null, seenArena;
 const fought = b => { fx.flash('#ffd98a'); fx.sparks(fx.at($('.duel i')), 40, ['#ff7a66', '#7db4ff', '#ffffff'], 300); if (b.w !== 'tie' && (b.w === 'a') === b.mine) fx.party(true); };
 const who = n => esc(n || 'Игрок');
-const side = (o, name, w) => `<div class="${w ? 'w' : ''}"><small>${name}</small>${o.g ? `<span class="pic" style="${bd(o.b)}">${img(o.g)}</span><b>${nm(o.g)}</b><span>${money(val(o.g))}</span>` : `<span class="pic" style="--a:#3a3132;--b:#1c1718"><svg class="ic" style="width:40px;height:40px"><use href="#star"/></svg></span><b>Без подарка</b><span>${money(o.ret)}</span>`}</div>`;
-const duel = b => `<div class="duel">${side(b.x, who(b.a), b.w === 'a')}<i>против</i>${side(b.y, who(b.b), b.w === 'b')}</div><p class="odds">${b.w === 'tie' ? 'Ничья, каждый остаётся при своём' : (b.w === 'a') === b.mine ? 'Вы забираете всё' : 'Победил соперник'}</p>`;
+const side = (o, name, w, price) => `<div class="${w ? 'w' : ''}"><small>${name}</small>${o.g ? `<span class="pic" style="${bd(o.b)}">${img(o.g)}</span><b>${nm(o.g)}</b><span>${money(val(o.g))}</span>` : `<span class="pic" style="--a:#3a3132;--b:#1c1718">${bear({ price }) ? BEARIMG : '<svg class="ic" style="width:40px;height:40px"><use href="#star"/></svg>'}</span><b>${bear({ price }) ? 'Мишка' : 'Без подарка'}</b><span>${money(o.ret)}</span>`}</div>`;
+const duel = b => `<div class="duel">${side(b.x, who(b.a), b.w === 'a', b.price)}<i>против</i>${side(b.y, who(b.b), b.w === 'b', b.price)}</div><p class="odds">${b.w === 'tie' ? 'Ничья, каждый остаётся при своём' : (b.w === 'a') === b.mine ? 'Вы забираете всё' : 'Победил соперник'}</p>`;
 function drawBattles(list, fresh) {
   const mineOpen = list.find(b => b.status === 'open' && b.mine), rooms = list.filter(b => b.status === 'open' && !b.mine), past = list.filter(b => b.status === 'done');
   if (fresh) { stage(duel(fresh)); fought(fresh); } else if (!$('.duel')) stage(mineOpen ? `<div class="waitr"><i class="lolly"></i><p class="odds">Ждём соперника: ${mineOpen.name}</p></div>` : `<div class="artbig gm s-battle"><span class="art">${ALLG.battle.art()}</span></div>`);

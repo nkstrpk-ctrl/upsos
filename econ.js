@@ -4,7 +4,10 @@ const RTP = 0.8, BACK = 0.01, START_RATE = 0.015, GRAM_USD = 0.708;
 const nm = g => GIFTS[g][0];
 const rnd = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 const pick = a => a[Math.floor(rnd() * a.length)];
-const back = c => Math.max(1, Math.round(c.price * BACK));
+// Если подарок не выпал: в кейсах дороже 75 звёзд выпадает мишка. Его можно только продать за 20, поэтому звёзды сразу идут на баланс.
+// В дешёвых кейсах возвращается 1% цены. Шансы на подарки учитывают это, в среднем возвращается те же 80%.
+const BEAR = 20, BEAR_FROM = 75, bear = c => c.price > BEAR_FROM;
+const back = c => bear(c) ? BEAR : Math.max(1, Math.round(c.price * BACK));
 
 const HALF_COLORS = ['#e2761b', '#c9303e', '#2f6fd6', '#1a9a8c', '#6a4bd0', '#c79a12', '#e0528c'];
 // Все цены и шансы при данном курсе. Возврат игрокам остаётся 80% при любом курсе.
