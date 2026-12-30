@@ -131,7 +131,9 @@ dialog,.dh{background:#0b080d}#res{background:linear-gradient(#1c161f,#100c12);b
 .z1{--z:#3f8cf0}.z2{--z:#8b5cf6}.z3{--z:#f0487f}.z4{--z:#f5a91f}
 .pz img,.pz>.ic{align-self:center;width:min(100%,112px);height:104px;object-fit:contain;margin:2px 0 10px;filter:drop-shadow(0 8px 8px #0007)}.pz>.ic{width:64px}
 .pz b{font-weight:700;font-size:16px;line-height:1.2;overflow-wrap:anywhere}.pz span{display:flex;align-items:center;gap:5px;margin-top:4px;padding-bottom:3px;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums}.pz.gone img{filter:grayscale(1);opacity:.45}.pz.gone span{color:var(--dim)}
-.z5{--z:#c98a4b}.strip .cell.cell.cell.mishka{--t:#c98a4b;background:radial-gradient(90% 60% at 50% 108%,#c98a4b8c,#0000),linear-gradient(165deg,#5a3d27,#2b1c12);box-shadow:inset 0 0 0 1.5px #c98a4b}.mr{padding-bottom:34px}.pz small{color:var(--dim);font-size:14px;padding-bottom:3px}.loot .no img{opacity:1}
+.z5{--z:#c98a4b}.strip .cell.cell.cell.mishka{--t:#c98a4b;background:radial-gradient(90% 60% at 50% 108%,#c98a4b8c,#0000),linear-gradient(165deg,#5a3d27,#2b1c12);box-shadow:inset 0 0 0 1.5px #c98a4b}/* Чёрная карта: фон у подарков чёрный, редкость видна по полоске и рамке */
+.noir .pz{background:radial-gradient(60% 40% at 50% 34%,#2c2c33,#0000),linear-gradient(#0c0c0e,#000);box-shadow:inset 0 0 0 1px #ffffff2e,inset 0 -5px 0 var(--z)}#dlg:has(.noir) .strip .cell.cell.cell{background:radial-gradient(70% 60% at 50% 42%,#26262c,#0000),#000;box-shadow:inset 0 0 0 1px #ffffff33}
+.mr{padding-bottom:34px}.pz small{color:var(--dim);font-size:14px;padding-bottom:3px}.loot .no img{opacity:1}
 @media(min-width:640px){.pz{flex-basis:calc(25% - 8px)}}
 /* ---------- Широкая версия для компьютера ---------- */
 @media(min-width:1000px){

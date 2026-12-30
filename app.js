@@ -136,7 +136,7 @@ function draw(top) { drawLive(); const h = VIEWS[tab](); if (h !== drawn) { $('#
 function go(t) { const was = tab; tab = VIEWS[t] ? t : 'cases'; if (location.hash.slice(1) !== tab) history.replaceState(null, '', '#' + tab); draw(true); if (tab !== was) settle('#main'); if (tab !== was && !calmed) $('#main').animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'ease-out' }); }
 
 // При проигрыше в ленте видна сумма, которая вернётся на баланс
-const BEARIMG = '<img src="img/bear.svg" alt="" decoding="async">';
+const BEARIMG = '<img src="img/bear.webp" alt="" decoding="async">';
 const lossCell = c => bear(c) ? `<div class="cell back mishka">${BEARIMG}</div>` : `<div class="cell back"><span><strong>${money(back(c))}</strong>на баланс</span></div>`;
 // Цвет карточки по цене подарка. Серые карточки в ленте для красоты: из этого кейса они не выпадают
 const tier = (c, g) => { const k = g.replace(/-\d+$/, ''); if (!(c ? c.gifts.some(x => x.g === k) : FREE.includes(k))) return 't0'; const v = val(k); return v >= 3000 ? 't4' : v >= 1200 ? 't3' : v >= 600 ? 't2' : 't1'; };
@@ -144,7 +144,7 @@ const cell = (c, g) => g ? `<div class="cell ${tier(c, g)}">${img(g)}</div>` : l
 // Под лентой: что выпадает, от дорогого к дешёвому, цвет карточки по цене подарка. Ниже другие кейсы
 const ttl = t => `<h3 class="ttl"><i></i>${t}<i></i></h3>`;
 const pzCard = (c, g) => { const out = reserve?.out.includes(g); return `<div class="pz ${tier(c, g).replace('t', 'z')} ${out ? 'gone' : ''}">${img(g)}<b>${nm(g)}</b><span>${out ? 'Закончился' : money(val(g))}</span></div>`; };
-const prizes = (c, list, extra = '') => `<div class="pzs">${[...list].sort((a, b) => val(b) - val(a)).map(g => pzCard(c, g)).join('')}${extra}</div>`;
+const prizes = (c, list, extra = '') => `<div class="pzs ${c?.name === 'Чёрная карта' ? 'noir' : ''}">${[...list].sort((a, b) => val(b) - val(a)).map(g => pzCard(c, g)).join('')}${extra}</div>`;
 // Шесть кейсов: сначала та же тематика, потом ближайшие по цене
 const others = c => { const p = c?.price ?? 0, far = x => Math.abs(x.price - p) + (c && x.sec !== c.sec ? 1e6 : 0); return (c?.half ? FIFTY : CASES).filter(x => x !== c && !sold(x)).sort((a, b) => far(a) - far(b)).slice(0, 6); };
 const more = c => { const l = others(c); return l.length ? `${ttl('Ещё кейсы')}<div class="grid mr">${l.map(x => card(x)).join('')}</div>` : ''; };

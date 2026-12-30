@@ -61,11 +61,11 @@ const SECTIONS = [
     ['Предсказание',8,'crystalball evileye mythmask lovecandle springbasket jesterhat','genielamp miragelamp magicpotion moonpendant faithamulet'],
     ['Паутина',12,'trappedheart crystalball rarebird evileye mythmask lovecandle','scaredcat electricskull skullflower witchhat magicpotion'],
     ['Вуду',18,'voodoodoll trappedheart rarebird crystalball evileye mythmask','madpumpkin scaredcat electricskull astralshard magicpotion']]],
-  ['Улица и люкс',['#e3a51f','#f3c95c','#bd7d14','#f8dc97','#93610f'],[
+  ['Улица и люкс',['#e3a51f','#f3c95c','#bd7d14','#1c1c22','#93610f'],[
     ['Лапша',0.5,'instantramen swagbag chillflame victorymedal stellarrocket tamagadget','moneypot freshsocks cloverpin timelessbook'],
     ['Пластинка',6,'recordplayer snoopdogg snoopcigar swagbag lightsword inputkey','cloverpin ionicdryer tophat sharptongue bowtie'],
     ['Лоурайдер',16,'lowrider snoopcigar recordplayer rarebird snoopdogg toybear','westsidesign vintagecigar artisanbrick nekohelmet ionicdryer'],
-    ['Чёрная карта',45,'lowrider lootbag voodoodoll diamondring skystilettos toybear','durovscap swisswatch mightyarm nailbracelet perfumebottle vintagecigar minioscar']]]
+    ['Чёрная карта',86,'lowrider lootbag voodoodoll diamondring skystilettos toybear','durovscap swisswatch mightyarm nailbracelet perfumebottle vintagecigar minioscar']]]
 ];
 // Фоны ваших подарков, цвета взяты с Fragment: [название, центр, край]
 const BACKDROPS = [
