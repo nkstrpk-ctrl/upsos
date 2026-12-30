@@ -190,12 +190,12 @@ function put(st, x, w, step) {
   return mid;
 }
 const idle = () => document.querySelectorAll('.strip').forEach(st => put(st, center(FROM), $('.reel').clientWidth, pitch()));
-const ICON = { fast: '<path d="M13 2L5 13.500h6L10 22l9-12h-6.500z"/>', odds: '<path d="M12 2l8 3v6c0 5-3.500 9-8 11-4.500-2-8-6-8-11V5zM8.500 12l2.500 2.500 4.500-5"/>', on: '<path d="M4 9.500v5h4l5 4v-13l-5 4zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/>', off: '<path d="M4 9.500v5h4l5 4v-13l-5 4zM17 9.500l5 5M22 9.500l-5 5"/>' };
+const ICON = { fast: '<path d="M13 2L5 13.500h6L10 22l9-12h-6.500z"/>', odds: '<path d="M9 9.200a3 3 0 1 1 4.400 2.600c-1 .6-1.400 1.200-1.400 2.200M12 17.500v.1"/><circle cx="12" cy="12" r="9.500"/>', on: '<path d="M4 9.500v5h4l5 4v-13l-5 4zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/>', off: '<path d="M4 9.500v5h4l5 4v-13l-5 4zM17 9.500l5 5M22 9.500l-5 5"/>' };
 const svg24 = p => `<svg viewBox="0 0 24 24">${p}</svg>`;
-const bar = many => `<div class="rbar">${many ? [1, 2, 3, 4, 5].map(n => `<button data-multi="${n}" aria-pressed="${n === multi}" aria-label="Открыть кейсов: ${n}"><small>x</small>${n}</button>`).join('') : ''}<button data-ui="fast" aria-pressed="${ui.fast}" aria-label="Без прокрутки">${svg24(ICON.fast)}</button><button data-odds aria-label="Безопасность">${svg24(ICON.odds)}</button><button data-ui="sound" aria-pressed="${ui.sound}" aria-label="Звук">${svg24(ui.sound ? ICON.on : ICON.off)}</button></div>`;
+const bar = many => `<div class="rbar">${many ? [1, 2, 3, 4, 5].map(n => `<button data-multi="${n}" aria-pressed="${n === multi}" aria-label="Открыть кейсов: ${n}"><small>x</small>${n}</button>`).join('') : ''}<button data-ui="fast" aria-pressed="${ui.fast}" aria-label="Без прокрутки">${svg24(ICON.fast)}</button><button data-odds aria-label="Инструкция">${svg24(ICON.odds)}</button><button data-ui="sound" aria-pressed="${ui.sound}" aria-label="Звук">${svg24(ui.sound ? ICON.on : ICON.off)}</button></div>`;
 // Панель кейса: сколько открыть, открыть, в батл, настройки. На компьютере в одну строку
 const mulBar = () => `<div class="mul" role="group" aria-label="Сколько открыть">${[1, 2, 3, 4, 5].map(n => `<button data-multi="${n}" aria-pressed="${n === multi}" aria-label="Открыть кейсов: ${n}"><small>x</small>${n}</button>`).join('')}</div>`;
-const uiBar = () => `<div class="uis"><button data-ui="fast" aria-pressed="${ui.fast}" aria-label="Без прокрутки">${svg24(ICON.fast)}</button><button data-odds aria-label="Безопасность">${svg24(ICON.odds)}</button><button data-ui="sound" aria-pressed="${ui.sound}" aria-label="Звук">${svg24(ui.sound ? ICON.on : ICON.off)}</button></div>`;
+const uiBar = () => `<div class="uis"><button data-ui="fast" aria-pressed="${ui.fast}" aria-label="Без прокрутки">${svg24(ICON.fast)}</button><button data-odds aria-label="Инструкция">${svg24(ICON.odds)}</button><button data-ui="sound" aria-pressed="${ui.sound}" aria-label="Звук">${svg24(ui.sound ? ICON.on : ICON.off)}</button></div>`;
 const rebar = () => { const set = (s, h) => { const b = $(s); if (b) b.outerHTML = h; }; set('.rbar', bar(false)); set('.mul', mulBar()); set('.uis', uiBar()); };
 
 // Игрок вернулся в приложение: подарок мог уже прийти
@@ -447,7 +447,7 @@ document.addEventListener('click', e => {
   else if ('chan' in d) TG ? TG.openTelegramLink(`https://t.me/${CHANNEL}`) : open(`https://t.me/${CHANNEL}`);
   else if ('subbed' in d) act(async () => { try { await call('sub'); } catch (e) { throw new Error(e.sub ? 'Пока не видим подписку. Подпишитесь и нажмите ещё раз' : e.message); } $('#res').close(); toast('Спасибо! Кейсы открыты'); });
   else if ('rules' in d) openRules();
-  else if ('odds' in d) { if (!busy) openOdds(); }
+  else if ('odds' in d) { if (!busy) openGuide(); }
   else if (d.multi) setMulti(+d.multi);
   else if (d.ui) { ui[d.ui] = !ui[d.ui]; saveUi(); rebar(); if (d.ui === 'sound' && ui.sound) { sound.wake(); sound.land(); } }
   else if ('tobattle' in d) toBattle();
