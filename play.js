@@ -10,6 +10,8 @@ const ALLG = {
   rocket: { how: 'Множитель растёт, пока ракета летит. Заберите выигрыш, пока её не сбил метеорит.' },
   claw: { how: 'Выберите приз, и лапа поедет за ним. Чем больше множитель, тем реже лапа удерживает приз.' },
   bubble: { how: 'Каждый вдох увеличивает пузырь и выигрыш. Заберите, пока он не лопнул.' },
+  show: { how: 'Выберите поля и крутите колесо. Ставка делится между ними поровну. На двух полях ждут бонусы: шкатулки и тарелки.' },
+  loto: { how: 'Загадайте от одного до пяти подарков. Автомат выдаст шесть из двадцати четырёх. Чем больше совпало, тем больше выигрыш.' },
   cascade: { how: 'Соберите 8 одинаковых подарков в любых местах. Они сгорают, сверху падают новые, и всё считается заново.' },
   flight: { how: 'Птица собирает бонусы по дороге. Долетит до леденца: ставка умножается. Промахнётся: ставка сгорает.', c: 'cream', art: () => scene('flight') + img('rarebird', 'g1') },
   mines: { how: 'Открывайте ячейки. Каждая конфета увеличивает выигрыш, мина сжигает ставку. Забрать можно в любой момент.', c: 'red', art: () => scene('mines') + BOMB.replace('<svg', '<svg class="g7"') + img('lolpop', 'g8') },
@@ -22,14 +24,14 @@ const ALLG = {
 };
 for (const k in ALLG) ALLG[k].t ||= GAMES[k].t;
 // Какие игры сейчас в меню. Вернуть игру: дописать её имя сюда, остальное на месте
-const ONGAMES = ['rocket', 'claw', 'bubble', 'cascade'];
+const ONGAMES = ['upgrade', 'rocket', 'claw', 'bubble', 'cascade', 'show', 'loto'];
 // data-on заполняет paintOnline: сколько людей сейчас играет
 const gameCard = k => { const g = ALLG[k]; return `<button class="gm" data-game="${k}" ><span class="lay flat" aria-hidden="true">${img(`cov/${k}-c`)}</span><span class="on" data-on="${k}" hidden></span>${g.pvp ? '<em>PvP</em>' : ''}<b>${g.t}</b></button>`; };
 VIEWS.games = () => lazy(`<section><h2 style="font-size:26px;margin-top:20px">Игры<small data-all></small></h2><div class="games">${ONGAMES.map(gameCard).join('')}</div></section>${note()}`);
 const prize = big => { prizeFx.on($('#res .big')); prizeFx.party(big); };
 
 // ---------- Общее ----------
-let G = null, bet = 50, opts = { claw: 1, cascade: 0, mines: 0, plinko: 0, road: 1, house: 1 }, auto = '', round = null, gen = 0;
+let G = null, bet = 50, opts = { show: [0, 3, 4], loto: [], claw: 1, cascade: 0, mines: 0, plinko: 0, road: 1, house: 1 }, auto = '', round = null, gen = 0;
 const stage = h => { $('#stage').innerHTML = h; }, showBal = bal;
 const head = t => `${topBar()}<div class="dh"><button class="rb" data-close aria-label="Назад"><svg viewBox="0 0 20 20"><path d="M12.500 4L6.500 10l6 6"/></svg></button><h2>${t}</h2></div>`;
 async function gStart(k, o) {
@@ -55,18 +57,20 @@ function betBox(max) { return `<div class="bet"><button data-bet="half" aria-lab
 const betOk = max => Number.isInteger(bet) && bet >= LIM.min && bet <= max;
 function goLabel() {
   if (G === 'cascade') return casSync(); const b = $('#gg'); if (!b) return; const max = G === 'arena' ? LIM.max : maxBet(G);
-  b.disabled = busy || !betOk(max); b.innerHTML = !betOk(max) ? `Ставка от ${LIM.min} до ${max}` : `${G === 'arena' ? 'Поставить' : 'Играть за'} ${money(bet)}`;
+  const lack = G === 'loto' && !opts.loto.length ? 'Выберите подарки' : G === 'show' && !opts.show.length ? 'Выберите поле' : '';
+  b.disabled = busy || !betOk(max) || !!lack; b.innerHTML = lack ? lack : !betOk(max) ? `Ставка от ${LIM.min} до ${max}` : `${G === 'arena' ? 'Поставить' : 'Играть за'} ${money(bet)}`;
 }
 function controls() {
   const k = G, r = round, how = `<p class="how">${ALLG[k].how}</p>`; if (!GAMES[k]) return; if (k === 'cascade') return casCtl();
   if (r && !r.done) {
     if (k === 'rocket') { $('#ctl').innerHTML = `<button class="go" data-mv="cash" id="take">Забрать</button>${how}`; return; }
     if (k === 'blackjack') { $('#ctl').innerHTML = `<div class="row two"><button class="go" data-mv="hit" ${busy ? 'disabled' : ''}>Ещё карту</button><button class="go white" data-mv="stand" ${busy ? 'disabled' : ''}>Хватит</button></div>${how}`; return; }
+    if (k === 'show') { $('#ctl').innerHTML = `<button class="go" disabled>${busy ? 'Идёт раунд' : 'Выберите шкатулку'}</button>${how}`; return; }
     const L = ladderNow(r), cash = `<button class="go ${k === 'road' || k === 'bubble' ? 'white' : ''}" data-mv="cash" ${busy || !L.n ? 'disabled' : ''}>${L.n ? `Забрать ${money(winOf(r.bet, L.m(L.n)))}` : k === 'house' ? 'Выберите дверь' : k === 'mines' ? 'Откройте ячейку' : 'Забрать'}</button>`;
     const top = winOf(r.bet, L.m(L.n + 1)) > LIM.win; $('#ctl').innerHTML = (k === 'road' || k === 'bubble' ? `<div class="row two"><button class="go" data-mv="step" ${busy || top ? 'disabled' : ''}>${top ? 'Предел' : `${k === 'road' ? 'Шаг' : 'Надуть'} ${x2(L.m(L.n + 1))}`}</button>${cash}</div>` : cash) + how; return;
   }
   const g = GAMES[k];
-  $('#ctl').innerHTML = `${k === 'claw' ? toyRow() : g.opts ? `<div class="modes">${g.opts.map((o, i) => `<button data-opt="${i}" aria-pressed="${opts[k] === i}">${o.t}</button>`).join('')}</div>` : ''}${betBox(maxBet(k))}${k === 'rocket' ? `<label class="own">Забрать автоматически на<input id="auto" inputmode="decimal" autocomplete="off" placeholder="нет" value="${auto}"></label>` : ''}<button class="go" id="gg"></button>${how}`; goLabel();
+  $('#ctl').innerHTML = `${k === 'claw' ? toyRow() : k === 'show' ? spotRow() : k === 'loto' ? luckRow() : g.opts ? `<div class="modes">${g.opts.map((o, i) => `<button data-opt="${i}" aria-pressed="${opts[k] === i}">${o.t}</button>`).join('')}</div>` : ''}${betBox(maxBet(k))}${k === 'rocket' ? `<label class="own">Забрать автоматически на<input id="auto" inputmode="decimal" autocomplete="off" placeholder="нет" value="${auto}"></label>` : ''}<button class="go" id="gg"></button>${how}`; goLabel();
 }
 async function startGame(mode) {
   const k = G; if (busy) return; if (live && !S.accepted) return openRules(); let o = mode ?? opts[k]; if (S.star < costOf(k, bet, o)) return openPay();
@@ -109,7 +113,7 @@ const STAGE = {
   flight() { stage(`<strong class="mult">×1</strong><div class="isle"></div>${img('rarebird', 'bird')}<div class="wave"></div>`); },
 };
 // Это заполняет sweet.js: сцены Ракеты, Крана, Пузыря и Каскада
-let place = () => {}, casCtl, casSync, casNext, toyRow, gameEnd = () => {};
+let place = () => {}, casCtl, casSync, casNext, toyRow, spotRow, luckRow, gameEnd = () => {};
 let dealt = 0; // сколько карт уже на столе: анимируются только новые
 const SHOW = {
   async mines(r, prev, a) {

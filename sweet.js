@@ -156,7 +156,7 @@ const io = p => p * p * (3 - 2 * p), out3 = p => 1 - (1 - p) ** 3, lerp3 = (a, b
 const tagText = (g, t, x, y, size, fill = '#fff0e9', line = '#1a0b08') => { g.font = `900 ${size}px Unbounded, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = size * .26; g.strokeStyle = line; g.strokeText(t, x, y); g.fillStyle = fill; g.fillText(t, x, y); };
 const cap3 = (g, x, y, w, h, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, h / 2); g.fill(); };
 const unfin = () => document.querySelectorAll('#stage .fin').forEach(e => e.remove());
-document.addEventListener('pointerdown', e => { if (busy && ['claw', 'cascade'].includes(G) && e.target.closest('#stage')) quick = 3; });
+document.addEventListener('pointerdown', e => { if (busy && ['claw', 'cascade', 'show', 'loto'].includes(G) && e.target.closest('#stage')) quick = 3; });
 
 // ---------- Кран ----------
 // Шесть столбиков стоят со сдвигом: дальние в просветах между ближними. Поэтому лапа ни к кому не прикасается по пути.
@@ -343,6 +343,74 @@ const setToy = i => { if (busy) return; opts.claw = i; round = null; unfin(); if
 document.addEventListener('click', e => {
   if (G !== 'claw' || busy) return; const t = e.target.closest('[data-toy]'); if (t) return setToy(+t.dataset.toy); const st = e.target.closest?.('#stage'); if (!st) return;
   const b = st.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, c = cabAt(b.width, b.height), l = CLAW.map((_, i) => { const p = toyAt(i, c); return [Math.hypot(p.x - x, p.y - y) / p.r, i]; }).sort((a, z) => a[0] - z[0])[0]; if (l[0] < 1.7) setToy(l[1]);
+});
+const BALLS = ['toybear', 'lolpop', 'poolfloat', 'santahat', 'icecream', 'bunnymuffin', 'springbasket', 'lovecandle', 'crystalball', 'diamondring', 'jollychimp', 'hypnolollipop', 'swagbag', 'stellarrocket', 'tamagadget', 'snowglobe', 'winterwreath', 'skystilettos', 'snoopdogg', 'gingercookie', 'candycane', 'mythmask', 'whipcupcake', 'evileye'];
+// ---------- Большое шоу ----------
+const SPC = ['#6b2146', '#2467c9', '#e9a516', '#7a35c9', '#ff4b33'], SEG = 360 / WHEEL.length;
+const gift = (c = '#ff4b33') => `<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="14" y="44" width="72" height="46" rx="9" fill="${c}"/><path d="M14 78h72v3q0 9-9 9H23q-9 0-9-9z" fill="#0003"/><g class="lid"><rect x="8" y="30" width="84" height="20" rx="7" fill="${c}"/><rect x="8" y="30" width="84" height="7" rx="3.500" fill="#fff4"/><path d="M50 30C22 30 24 6 38 10q9 3 12 20Q53 13 62 10c14-4 16 20-12 20z" fill="#ffc93c" stroke="#a5660c" stroke-width="2"/><rect x="43" y="30" width="14" height="20" fill="#ffc93c"/></g><rect x="43" y="50" width="14" height="40" fill="#ffc93c"/></svg>`;
+const wheelSvg = (() => {
+  const p = (r, a) => { const t = (a - 90) * Math.PI / 180; return `${(200 + r * Math.cos(t)).toFixed(1)} ${(200 + r * Math.sin(t)).toFixed(1)}`; };
+  return `<svg viewBox="0 0 400 400" aria-hidden="true"><defs><radialGradient id="wsh"><stop offset=".45" stop-color="#fff" stop-opacity=".22"/><stop offset=".8" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-opacity=".34"/></radialGradient><linearGradient id="wgl" x2="0" y2="1"><stop stop-color="#ffe9a8"/><stop offset=".5" stop-color="#e59a1c"/><stop offset="1" stop-color="#8a4a08"/></linearGradient></defs>
+  <circle cx="200" cy="200" r="197" fill="url(#wgl)"/><circle cx="200" cy="200" r="178" fill="#1a0b08"/>${WHEEL.map((s, i) => { const a = i * SEG - SEG / 2; return `<g class="sg" data-i="${i}"><path d="M200 200L${p(176, a)}A176 176 0 0 1 ${p(176, a + SEG)}Z" fill="${SPC[s]}" stroke="#ffd98a" stroke-width="1.600"/><g transform="rotate(${i * SEG} 200 200)">${SPOTS[s].m ? `<text x="200" y="66" text-anchor="middle" font-family="Unbounded" font-weight="900" font-size="${s ? 28 : 24}" fill="#fff">${SPOTS[s].m}</text>` : s === 3 ? `<svg x="182" y="32" width="36" height="36" viewBox="0 0 100 100">${gift('#ff5b8f').replace(/<\/?svg[^>]*>/g, '')}</svg>` : '<image href="img/jollychimp.webp" x="178" y="27" width="44" height="44"/>'}</g></g>`; }).join('')}
+  <circle cx="200" cy="200" r="176" fill="url(#wsh)" pointer-events="none"/>${Array.from({ length: 20 }, (_, i) => { const [x, y] = p(187.5, i * SEG + SEG / 2).split(' '); return `<circle class="bl ${i % 2 ? 'b' : ''}" cx="${x}" cy="${y}" r="5.500"/>`; }).join('')}<circle cx="200" cy="200" r="74" fill="url(#wgl)"/><circle cx="200" cy="200" r="66" fill="#4a1022"/></svg>`;
+})();
+let turn = 0; // угол колеса сохраняется между раундами
+const showHTML = () => `<i class="beam"></i><div class="whl"><div class="disc" style="rotate:${turn}deg">${wheelSvg}</div><i class="flap"></i><div class="host">${giftImg('jollychimp')}</div></div><div class="say" role="status"></div>`;
+const say = h => { const e = $('.say'); if (e) { e.innerHTML = h; e.classList.toggle('on', !!h); } };
+const boxesHTML = (r, live) => `<div class="bbox"><h3>${r.done ? 'Внутри было' : 'Выберите шкатулку'}</h3><div class="bxs">${[0, 1, 2].map(i => `<button data-box="${i}" class="${r.done ? 'open' : ''} ${r.box === i ? 'mine' : ''}" ${r.done || (busy && !live) ? 'disabled' : ''} aria-label="Шкатулка ${i + 1}">${gift(['#ff4b33', '#2f8fe6', '#9a4be0'][i])}<b>${r.done && r.traps ? '×' + r.traps[i] : ''}</b></button>`).join('')}</div><p>${r.done ? '' : 'Внутри ×2, ×3 и ×7. '}${r.opt.length > 1 ? `Здесь 1/${r.opt.length} ставки` : ''}</p></div>`;
+// ---------- Автомат ----------
+const ballPos = Array.from({ length: 17 }, (_, i) => { const row = i < 7 ? 0 : i < 13 ? 1 : 2, k = i - [0, 7, 13][row], n = [7, 6, 4][row]; return [50 + (k - (n - 1) / 2) * (row === 2 ? 14.5 : 13.6), 80 - row * 21 - Math.abs(k - (n - 1) / 2) * -0 - (row ? 0 : Math.abs(k - 3) * 3.2)]; });
+const ball = (g, i = 0) => `<span class="cap c${i % 5}">${giftImg(g)}</span>`;
+const paysHTML = r => { const n = (r ? r.opt : opts.loto).length || 1, p = LOTO.pay[n]; return p.map((m, k) => m ? `<span class="${r && r.hits === k ? 'hit' : ''}"><small>${k} из ${n}</small><b>×${dec(m)}</b><em>${lotoP(n, k) < .001 ? (lotoP(n, k) * 100).toFixed(3).replace('.', ',') + '%' : pct(lotoP(n, k))}</em></span>` : '').join(''); };
+const lotoHTML = r => `<div class="mach2"><div class="dome">${ballPos.map(([x, y], i) => `<i style="left:${x}%;top:${y}%;--r:${(i * 47) % 360}deg;--k:${i}">${ball(BALLS[(i * 7) % 24], i)}</i>`).join('')}</div><div class="neck"></div><div class="outs">${Array.from({ length: LOTO.d }, (_, i) => `<span>${r?.out ? ball(BALLS[r.out[i]], i) : ''}</span>`).join('')}</div></div>
+  <div class="pays">${paysHTML(r)}</div><div class="tix">${BALLS.map((g, i) => { const on = (r ? r.opt : opts.loto).includes(i), out = r?.out?.includes(i); return `<button data-ball="${i}" aria-pressed="${on}" class="${out ? on ? 'yes' : 'out' : ''}" aria-label="${nm(g)}">${giftImg(g)}</button>`; }).join('')}</div>`;
+
+Object.assign(STAGE, {
+  show(r) { stage(showHTML()); if (r && !r.done && r.at != null) $('#stage').insertAdjacentHTML('beforeend', boxesHTML(r)); },
+  loto(r) { stage(lotoHTML(r)); },
+});
+Object.assign(SHOW, {
+  async show(r, prev) {
+    unfin(); const my = gen, ok = () => my === gen && $('.whl');
+    if (prev?.at != null && !prev.done) { // шкатулка выбрана
+      const b = document.querySelector(`[data-box="${r.box}"]`); if (b) { b.classList.add('shake'); await wait(620); } if (!ok()) return;
+      $('.bbox').outerHTML = boxesHTML(r); FX.crack(2); const m = $('.mine'); if (m) FX.burst($('#stage'), ['#ffc93c', '#fff0e9', '#ff4b33'], 40, m.offsetLeft + m.offsetWidth / 2, m.offsetTop + 60, .7); await wait(1500); return;
+    }
+    quick = 1; $('.bbox')?.remove(); say(''); document.querySelectorAll('.sg.lit').forEach(e => e.classList.remove('lit')); const d = $('.disc'), f = $('.flap'); if (!d) return; $('#stage').classList.add('live');
+    const from = turn % 360, jit = (rnd() - .5) * SEG * .7, to = from + 360 * 6 + ((-r.at * SEG + jit - from) % 360 + 360) % 360; turn = to % 360;
+    if (!still()) { const a = pace(d.animate([{ rotate: from + 'deg' }, { rotate: to + 'deg' }], { duration: 6200, easing: 'cubic-bezier(.13,.62,.12,1)', fill: 'forwards' })); let k = 0;
+      const beat = () => { if (!ok() || a.playState !== 'running') return; const p = a.effect.getComputedTiming().progress ?? 0, n = Math.floor((from + (to - from) * p) / SEG + .5); if (n !== k) { k = n; FX.click(); pace(f.animate([{ rotate: '-24deg' }, { rotate: '0deg' }], { duration: 130, easing: 'ease-out' })); } requestAnimationFrame(beat); }; requestAnimationFrame(beat);
+      await a.finished.catch(() => {}); a.cancel(); }
+    if (!ok()) return; d.style.rotate = turn + 'deg'; $('#stage').classList.remove('live'); const s = WHEEL[r.at], on = r.opt.includes(s); document.querySelector(`.sg[data-i="${r.at}"]`)?.classList.add('lit'); quick = 1;
+    say(on ? SPOTS[s].m ? `<b>${SPOTS[s].t}</b>` : `<b>Бонус: ${SPOTS[s].t.toLowerCase()}</b>` : `<b>${SPOTS[s].t}</b><span>на это поле ставки нет</span>`); if (on) { FX.win(0); mv($('.host img'), [{ translate: '0 0' }, { translate: '0 -18px' }, { translate: '0 0' }], 380, { iterations: 2 }); } await wait(on ? 900 : 700); if (!ok()) return;
+    if (!on || SPOTS[s].m) return;
+    if (r.claps) {
+      $('#stage').insertAdjacentHTML('beforeend', `<div class="bbox clap"><h3>Удар тарелок удваивает</h3><div class="bigx">×2</div><div class="mk">${giftImg('jollychimp')}</div><div class="pips">${r.claps.map(() => '<i></i>').join('')}</div></div>`); let m = 2; await wait(700);
+      for (let i = 0; i < r.claps.length; i++) { if (!ok()) return; const c = r.claps[i], e = $('.pips').children[i]; await mv($('.mk'), [{ scale: 1, rotate: '0deg' }, { scale: .92, rotate: '-5deg' }, { scale: 1.12, rotate: '5deg' }], 420); if (!ok()) return; e.className = c ? 'y' : 'n'; if (c) { m *= 2; $('.bigx').textContent = '×' + m; FX.smash(); mv($('.bigx'), [{ scale: 1.7 }, { scale: 1 }], 380); FX.burst($('#stage'), ['#ffc93c', '#fff0e9'], 26, undefined, undefined, .6); } else { e.textContent = ''; FX.tick(0); } mv($('.mk'), [{ scale: 1.12, rotate: '5deg' }, { scale: 1, rotate: '0deg' }], 240); await wait(460); }
+      await wait(400);
+    } else $('#stage').insertAdjacentHTML('beforeend', boxesHTML(r, true));
+  },
+  async loto(r) {
+    unfin(); const my = gen, ok = () => my === gen && $('.mach2'); quick = 1; STAGE.loto({ ...r, out: null, hits: -1 }); $('.dome').classList.add('mix'); await wait(900); let h = 0;
+    for (let i = 0; i < r.out.length; i++) {
+      if (!ok()) return; const t = $('.outs').children[i], id = r.out[i]; t.innerHTML = ball(BALLS[id], i); FX.click();
+      await mv(t.firstChild, [{ transform: `translate(${(2.5 - i) * 100}%,-150%) rotate(-260deg) scale(.7)` }, { transform: `translate(${(2.5 - i) * 100}%,0) rotate(-200deg) scale(1)`, offset: .4 }, { transform: 'none' }], 620); if (!ok()) return;
+      const c = document.querySelector(`[data-ball="${id}"]`), y = r.opt.includes(id); c?.classList.add(y ? 'yes' : 'out'); t.classList.add('opened'); if (y) { h++; t.classList.add('good'); FX.win(0); mv(c, [{ scale: 1 }, { scale: 1.3 }, { scale: 1 }], 340); [...$('.pays').children].forEach(e => e.classList.toggle('hit', e.querySelector('small').textContent.startsWith(h + ' '))); } else FX.tick(0); await wait(y ? 340 : 170);
+    }
+    $('.dome')?.classList.remove('mix'); await wait(260);
+  },
+
+});
+// Выбор полей и подарков
+spotRow = () => `<div class="spots" role="group" aria-label="Поля для ставки">${SPOTS.map((s, i) => `<button data-spot="${i}" aria-pressed="${opts.show.includes(i)}" aria-label="${s.m ? `Поле ${s.t}` : `${s.t}, ${i === 3 ? 'от ×2 до ×7' : 'до ×32'}`}, шанс ${s.n * 5}%" style="--c:${SPC[i]}"><b>${s.m ? s.t : i === 3 ? '×2–7' : 'до ×32'}</b><small>${s.n * 5}%</small></button>`).join('')}</div>`;
+luckRow = () => `<div class="luck"><span>Случайно</span>${[1, 3, 5].map(n => `<button data-luck="${n}" aria-label="Выбрать случайно: ${n}">${n}</button>`).join('')}<button data-luck="0" ${opts.loto.length ? '' : 'disabled'}>Сброс</button></div>`;
+const again = () => { round = null; STAGE[G](null); controls(); };
+document.addEventListener('click', e => {
+  if (!['show', 'loto'].includes(G) || busy) return; const t = e.target.closest('button'), d = t?.dataset; if (!t || t.disabled) return;
+  if (d.box) return moveGame({ i: +d.box }); if (round && !round.done) return;
+  if (d.spot) { const i = +d.spot; opts.show = opts.show.includes(i) ? opts.show.filter(x => x !== i) : [...opts.show, i]; FX.click(); round?.done ? again() : controls(); }
+  else if (d.ball) { const i = +d.ball, had = opts.loto.includes(i); if (!had && opts.loto.length >= LOTO.max) return toast(`Можно выбрать до ${LOTO.max} подарков`); opts.loto = had ? opts.loto.filter(x => x !== i) : [...opts.loto, i]; FX.click(); again(); }
+  else if (d.luck) { const a = [...Array(LOTO.n).keys()]; opts.loto = Array.from({ length: +d.luck }, () => a.splice(Math.floor(rnd() * a.length), 1)[0]); FX.click(); again(); }
 });
 // Звуки итога
 gameEnd = r => { if (r.win > r.cost) FX.win(r.m >= 5 ? 3 : 1); else if (!r.win) FX.lose(); };

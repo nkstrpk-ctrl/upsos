@@ -53,12 +53,20 @@ function cascade(R, orb) {
   const mul = g.reduce((a, x) => x < 0 ? a - x : a, 0); base = +base.toFixed(2);
   return { grid, steps, base, mul, m: base ? +(base * (mul || 1)).toFixed(2) : 0 };
 }
+// Шоу: 20 секторов. Доля сектора, умноженная на среднюю выплату, равна 80% у каждого поля. Ставка делится между выбранными полями поровну
+const SPOTS = [{ t: '×2', n: 8, m: 2 }, { t: '×4', n: 4, m: 4 }, { t: '×8', n: 2, m: 8 }, { t: 'Шкатулки', n: 4, box: [2, 3, 7] }, { t: 'Тарелки', n: 2, claps: 4 }];
+const WHEEL = [0, 3, 0, 1, 4, 0, 1, 0, 3, 2, 0, 1, 0, 3, 0, 4, 1, 0, 3, 2], CLAP = Math.SQRT2 - 1; // с ×2 четыре удвоения по 41% дают в среднем ×8
+// Автомат: 24 подарка, выпадает 6. Игрок загадывает от одного до пяти. pay[сколько загадал][сколько угадал]
+const LOTO = { n: 24, d: 6, max: 5, pay: [, [0, 3.2], [0, 1, 7.5], [0, .5, 2, 30], [0, 0, 1.5, 10, 95], [0, 0, 1, 4, 32, 100]] };
+const lotoP = (n, k) => comb(n, k) * comb(LOTO.n - n, LOTO.d - k) / comb(LOTO.n, LOTO.d);
+const isSet = (a, n, max) => Array.isArray(a) && a.length > 0 && a.length <= max && new Set(a).size === a.length && a.every(i => Number.isInteger(i) && i >= 0 && i < n);
 // Сколько списывается за раунд: режим 1 двойной шанс, режим 2 покупка бонуса
 const costOf = (k, bet, opt) => k !== 'cascade' ? bet : opt === 1 ? Math.ceil(bet * CAS.ante) : opt === 2 ? bet * CAS.buy : bet;
 
 const GAMES = {
   rocket: { t: 'Ракета' }, flight: { t: 'Рейс', top: 32 }, mines: { t: 'Мины', opts: MINES.map(n => ({ t: `${n} мин` + (n === 3 ? 'ы' : '') })) }, plinko: { t: 'Plinko', opts: PLINKO, top: 40 },
   claw: { t: 'Кран', opts: CLAW, top: 25 }, bubble: { t: 'Пузырь' }, cascade: { t: 'Каскад', opts: [{ t: 'Обычный' }, { t: 'Двойной шанс' }, { t: 'Бонус' }], top: CAS.top },
+  show: { t: 'Шоу', top: 32 }, loto: { t: 'Автомат', top: 100 },
   storm: { t: 'Шторм', top: 100 }, road: { t: 'Дорога', opts: ROAD }, house: { t: 'Особняк', opts: HOUSE }, blackjack: { t: 'Блэкджек' },
 };
 const maxBet = k => Math.min(LIM.max, Math.floor(LIM.win / (GAMES[k].top || 1)));
@@ -75,8 +83,19 @@ const LADDER = {
 function begin(k, bet, opt, R, now) {
   const g = Object.hasOwn(GAMES, k) ? GAMES[k] : no('Такой игры нет');
   if (!Number.isInteger(bet) || bet < LIM.min || bet > maxBet(k)) no(`Ставка от ${LIM.min} до ${maxBet(k)} звёзд`);
-  if (g.opts ? !(Number.isInteger(opt) && g.opts[opt]) : k !== 'rocket' && opt != null) no('Выберите режим игры');
+  if (g.opts ? !(Number.isInteger(opt) && g.opts[opt]) : !['rocket', 'show', 'loto'].includes(k) && opt != null) no('Выберите режим игры');
   const st = { k, bet, cost: costOf(k, bet, opt), opt: opt ?? null, done: false, win: 0 };
+  if (k === 'loto') {
+    if (!isSet(opt, LOTO.n, LOTO.max)) no('Выберите от одного до пяти подарков'); const a = [...Array(LOTO.n).keys()];
+    for (let i = 0; i < LOTO.d; i++) { const j = i + Math.floor(R() * (LOTO.n - i)); [a[i], a[j]] = [a[j], a[i]]; }
+    st.opt = [...opt]; st.out = a.slice(0, LOTO.d); st.hits = st.out.filter(x => opt.includes(x)).length; return end(st, LOTO.pay[opt.length][st.hits]);
+  }
+  if (k === 'show') {
+    if (!isSet(opt, SPOTS.length, SPOTS.length)) no('Выберите хотя бы одно поле'); st.opt = [...opt]; st.at = Math.floor(R() * WHEEL.length); const s = SPOTS[WHEEL[st.at]];
+    if (!opt.includes(WHEEL[st.at])) return end(st, 0); if (s.m) return end(st, cents(s.m / opt.length));
+    if (s.claps) { st.claps = Array.from({ length: s.claps }, () => R() < CLAP); return end(st, cents(st.claps.reduce((a, b) => b ? a * 2 : a, 2) / opt.length)); }
+    st.traps = [...s.box]; for (let i = 2; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [st.traps[i], st.traps[j]] = [st.traps[j], st.traps[i]]; } return st; // view() прячет шкатулки до выбора
+  }
   if (k === 'claw') { st.got = R() < clawP(opt); end(st, st.got ? CLAW[opt].m : 0); }
   if (k === 'bubble') { const u = R(); st.at = 0; st.hit = 1; while (st.hit < BUB.length && u < RTP / BUB[st.hit]) st.hit++; } // hit: вдох, на котором пузырь лопнет. view() прячет его до конца
   if (k === 'cascade') {
@@ -107,6 +126,7 @@ function move(old, a, R, now) {
     const me = hand(st.me), him = hand(st.him);
     return end(st, natural(st.him) ? 0 : him > 21 || me > him ? BJ : me === him ? 1 : 0);
   }
+  if (st.k === 'show') { if (!Number.isInteger(a.i) || !(a.i in st.traps)) no('Выберите шкатулку'); st.box = a.i; return end(st, cents(st.traps[a.i] / st.opt.length)); }
   const L = LADDER[st.k](st);
   if (a.cash) return L.k ? end(st, L.m(L.k)) : no('Сначала сделайте ход');
   if (winOf(st.bet, L.m(L.k + 1)) > LIM.win) no('Это предел выигрыша, забирайте');
