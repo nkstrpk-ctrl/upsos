@@ -151,7 +151,7 @@ function go(t) { const was = tab; tab = VIEWS[t] ? t : 'cases'; if (location.has
 // При проигрыше в ленте видна сумма, которая вернётся на баланс
 const BEARIMG = '<img src="img/bear.webp" alt="" decoding="async">';
 const lossCell = c => bear(c) ? `<div class="cell back mishka">${BEARIMG}</div>` : `<div class="cell back"><span><strong>${money(back(c))}</strong>на баланс</span></div>`;
-// Цвет карточки по цене подарка. Серые карточки в ленте для красоты: из этого кейса они не выпадают
+// Цвет карточки по цене подарка.
 const tier = (c, g) => { const k = g.replace(/-\d+$/, ''); if (!(c ? c.gifts.some(x => x.g === k) : FREE.includes(k))) return 't0'; const v = val(k); return v >= 3000 ? 't4' : v >= 1200 ? 't3' : v >= 600 ? 't2' : 't1'; };
 const cell = (c, g) => g ? `<div class="cell ${tier(c, g)}">${img(g)}</div>` : lossCell(c);
 // Под лентой: что выпадает, от дорогого к дешёвому, цвет карточки по цене подарка. Ниже другие кейсы
@@ -173,14 +173,12 @@ function rewide() {
 wideMq.addEventListener('change', rewide);
 addEventListener('resize', () => { if (!busy && $('#dlg > .reels') && !$('.reel.done')) idle(); });
 let multi = 1; // сколько кейсов открываем за раз
-// Лента: случайные исходы с настоящими шансами в разных расцветках и примерно половина подарков для красоты со всей тематики.
-// Подарки для красоты никогда не стоят рядом с выигрышем, чтобы не казалось, что почти повезло. Что выпадает на самом деле, написано над кнопкой.
+// Лента: только то, что есть в этом кейсе, в разных расцветках: половина по настоящим шансам, половина для красоты.
+// Рядом с выигрышем всё строго по настоящим шансам, чтобы не казалось, что почти повезло. Шанс написан под кнопкой.
 const look = g => { const n = Math.floor(rnd() * ((LOOKS[g] || 0) + 1)); return n ? `${g}-${n}` : g; };
 const near = i => Math.abs(i - WIN) < 2;
-const extras = memo(sec => [...new Set(CASES.filter(c => c.sec === sec).flatMap(c => c.show))].filter(g => !g.startsWith('plushpepe')));
-const deco = c => pick(rnd() < .5 ? c.show : extras(c.sec));
-function strip(c, g, done) { return Array.from({ length: WIN + TAIL }, (_, i) => { if (i === WIN && done) return cell(c, g); if (c.show && !near(i) && (i === FROM - 1 || i === FROM + 1 || i !== FROM && rnd() < .5)) return cell(c, look(deco(c))); const x = roll(c); return cell(c, x && look(x)); }).join(''); }
-const honest = c => `<p class="shown">Выпадает только то, что в списке ниже. Серые карточки в ленте для красоты.${c?.face ? ` ${EXTRA[c.face]} в нём нет.` : ''}</p>`;
+function strip(c, g, done) { return Array.from({ length: WIN + TAIL }, (_, i) => { if (i === WIN && done) return cell(c, g); if (!near(i) && rnd() < .5) return cell(c, look(pick(c.gifts).g)); const x = roll(c); return cell(c, x && look(x)); }).join(''); }
+const honest = c => `<p class="shown">${c ? c.half ? 'Подарок выпадает всегда.' : `Шанс на подарок ${pct(c.win)}, иначе ${bear(c) ? `мишка за ${BEAR} звёзд` : `${back(c)} звёзд на баланс`}.` : 'Подарок выпадает всегда.'} Лента крутится для красоты, по ней нельзя судить о шансах.${c?.face ? ` ${EXTRA[c.face]} в этом кейсе нет.` : ''}</p>`;
 // Ленты: одна на каждое открытие. Ячейка у стрелок крупнее, к краям они уменьшаются и тускнеют
 const reels = (rows, style = '') => `<div class="reels" style="--s:${SIZE[rows.length]}px;${style}"><i class="ptr"></i>${rows.map(h => `<div class="reel"><div class="strip">${h}</div></div>`).join('')}<i class="ptr low"></i></div>`;
 const reelStyle = c => `--ac:${ACCENT[kOf(c)]}`;
@@ -206,7 +204,7 @@ function openCase(i) {
   cur = ALL[i]; multi = 1; const c = cur, p = c.price;
   $('#dlg').innerHTML = `${topBar()}<div class="dh"><button class="rb" data-close aria-label="Назад"><svg viewBox="0 0 20 20"><path d="M12.500 4L6.500 10l6 6"/></svg></button>${img(c.face || c.main, 'thumb')}<h2>${c.name}</h2><span class="price">${money(p)}</span></div>
    ${reels([strip(c)], reelStyle(c))}
-   <div class="pad"><div class="cbar">${mulBar()}<button class="go" id="open"></button><button class="go duelgo" data-tobattle><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l10 10M20 4L10 14M6 12l6 6M18 12l-6 6M7 17l-3 3M17 17l3 3"/></svg>В батл</button>${uiBar()}</div>${c.show ? honest(c) : ''}
+   <div class="pad"><div class="cbar">${mulBar()}<button class="go" id="open"></button><button class="go duelgo" data-tobattle><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l10 10M20 4L10 14M6 12l6 6M18 12l-6 6M7 17l-3 3M17 17l3 3"/></svg>В батл</button>${uiBar()}</div>${honest(c)}
    ${ttl('Что может выпасть')}<p class="shown mid">Расцветка и фон могут отличаться от картинки.</p>
    ${prizes(c, c.gifts.map(x => x.g), c.half ? '' : bear(c) ? `<div class="pz z5">${BEARIMG}<b>Мишка</b><span>${money(back(c))}</span><small>Только продажа</small></div>` : `<div class="pz z0"><svg class="ic"><use href="#star"/></svg><b>Без подарка</b><span>${money(back(c))} на баланс</span></div>`)}
    ${more(c)}</div>`;
@@ -281,7 +279,7 @@ function results(c, list, stopped) {
 const freeLeft = () => Math.max(0, S.last + DAY - Date.now());
 const clock = () => { const m = Math.ceil(freeLeft() / 6e4); return `${Math.floor(m / 60)} ч ${m % 60} мин`; };
 // Выпадает один из FREE, остальное в ленте для красоты
-const freeStrip = g => { const rest = [...Object.keys(GIFTS).filter(x => !FREE.includes(x)), ...Object.keys(EXTRA)]; return Array.from({ length: WIN + TAIL }, (_, i) => i === WIN && g ? cell(null, g) : near(i) || i === FROM || rnd() < .4 ? cell(null, look(pick(FREE))) : cell(null, look(pick(rest)))).join(''); };
+const freeStrip = g => Array.from({ length: WIN + TAIL }, (_, i) => cell(null, i === WIN && g ? g : look(pick(FREE)))).join('');
 function openFree() {
   cur = null;
   $('#dlg').innerHTML = `${topBar()}<div class="dh"><button class="rb" data-close aria-label="Назад"><svg viewBox="0 0 20 20"><path d="M12.500 4L6.500 10l6 6"/></svg></button><h2>Бесплатный кейс</h2></div>
