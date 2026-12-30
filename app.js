@@ -74,8 +74,10 @@ let tab = 'cases', toastT;
 const TABS = [['cases', 'Кейсы', '<circle cx="12" cy="8.500" r="6.500"/><path d="M12 15v7M12 8.500c0-1.500 2.500-1.300 2.500.7S11 12 9.300 10 9 4.800 12.300 4.900"/>'], ['fifty', '50 на 50', '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 8h6M12 13h7"/>'], ['games', 'Игры', '<rect x="2.500" y="7" width="19" height="12" rx="6"/><path d="M8 10.500v5M5.500 13h5M15.500 12h.01M18 14.500h.01"/>'], ['gifts', 'Подарки', '<path d="M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7c-6 0-5-5-2-4 1.500.5 2 4 2 4s.5-3.500 2-4c3-1 4 4-2 4"/>'], ['friends', 'Друзья', '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-5 3-7 7-7s7 2 7 7M16 4.500a4 4 0 0 1 0 7M18.500 14.500c2.300.8 3.500 3 3.500 6.500"/>']];
 
 function toast(t) { const e = $('#toast'); e.textContent = t; e.hidePopover?.(); e.showPopover?.(); e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2400); }
+// Баланс виден в двух местах: в шапке страницы и в шапке открытого кейса или игры
+const bal = n => document.querySelectorAll('.cur').forEach(e => { e.innerHTML = money(n); });
 function chrome() {
-  $('#cur').innerHTML = money(S.star);
+  bal(S.star);
   $('#nav').innerHTML = TABS.map(([k, t, p]) => `<button data-tab="${k}" ${k === tab ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24">${p}</svg>${t}${k === 'gifts' ? `<em>${S.inv.length || ''}</em>` : ''}</button>`).join('');
 }
 const memo = f => { const m = {}; return k => m[k] ||= f(k); };
@@ -120,7 +122,7 @@ const VIEWS = {
 const links = () => `<p class="links"><a href="https://t.me/${CHANNEL}" target="_blank" rel="noopener">Новости</a><a href="https://t.me/${SUPPORT}" target="_blank" rel="noopener">Поддержка</a></p>`;
 const note = () => links() + (live ? '<p class="note">18+. Средние цены подарков на 28.12.2026. <button class="lnk" data-rules>Правила</button></p>' : '<p class="note">18+. Демо-версия: баланс игровой, платежей и вывода нет. Средние цены подарков на 28.12.2026.</p>');
 // Строка сверху: настоящие выигрыши игроков, их присылает сервер. Пока их мало, крутятся подарки из кейсов с подписью «Можно выиграть».
-let wins = [], liveKey;
+let wins = [], liveKey, liveRow = '', liveT = 60;
 const mask = n => { const x = n.replace(/^@/, ''); return [...x].slice(0, 2).join('') + '***'; };
 const esc = t => t.replace(/[&<>"']/g, x => `&#${x.charCodeAt(0)};`);
 function drawLive() {
@@ -128,8 +130,11 @@ function drawLive() {
   const list = won ? real : Object.keys(GIFTS).filter(g => !reserve?.out.includes(g)).sort((a, b) => GIFTS[b][1] - GIFTS[a][1]).slice(0, 24);
   const key = JSON.stringify([won, list, rate]); if (key === liveKey) return; liveKey = key;
   const row = list.map(x => won ? `<span>${img('t/' + x.g)}${esc(mask(x.n))} <b>${nm(x.g)}</b></span>` : `<span>${img('t/' + x)}<b>${nm(x)}</b>${money(val(x))}</span>`).join('');
-  $('#live').innerHTML = `<span class="tag">${won ? 'Выигрыши' : 'Можно выиграть'}</span><div><div style="--t:${list.length * 3}s">${row}${row.replaceAll('<span', '<span aria-hidden="true"')}</div></div>`;
+  liveT = list.length * 3; liveRow = `<span class="tag">${won ? 'Выигрыши' : 'Можно выиграть'}</span><div><div style="--t:${liveT}s">${row}${row.replaceAll('<span', '<span aria-hidden="true"')}</div></div>`;
+  document.querySelectorAll('.live').forEach(e => { e.innerHTML = liveRow; });
 }
+// Та же шапка внутри кейса и игры: логотип, баланс, строка. Строка продолжает ехать с того места, где была бы, а не сначала.
+const topBar = () => `<div class="tb">${$('header .logo').outerHTML}<div class="bal"><button class="cur" data-topup aria-label="Пополнить баланс">${money(S.star)}</button><button data-topup aria-label="Пополнить баланс"><i>+</i></button></div></div><div class="live" style="--d:-${(Date.now() / 1000 % liveT).toFixed(1)}s">${liveRow}</div>`;
 // Экран перерисовывается, только если в нём что-то изменилось: иначе картинки мигают и телефон работает впустую
 let drawn;
 function draw(top) { drawLive(); const h = VIEWS[tab](); if (h !== drawn) { $('#main').innerHTML = drawn = h; if (page) slideTo(page, false); } chrome(); paintOnline(); putFilm(); if (top) scrollTo(0, 0); }
@@ -180,7 +185,7 @@ const rebar = () => { const b = $('.rbar'); if (b) b.outerHTML = bar(!!cur); };
 document.addEventListener('visibilitychange', () => { if (live && !document.hidden && !busy && tab === 'gifts') call('state').then(() => draw()).catch(() => {}); });
 function openCase(i) {
   cur = ALL[i]; multi = 1; const c = cur, p = c.price;
-  $('#dlg').innerHTML = `<div class="dh"><button class="rb" data-close aria-label="Назад"><svg viewBox="0 0 20 20"><path d="M12.500 4L6.500 10l6 6"/></svg></button>${img(c.face || c.main, 'thumb')}<h2>${c.name}</h2><span class="price">${money(p)}</span></div>
+  $('#dlg').innerHTML = `${topBar()}<div class="dh"><button class="rb" data-close aria-label="Назад"><svg viewBox="0 0 20 20"><path d="M12.500 4L6.500 10l6 6"/></svg></button>${img(c.face || c.main, 'thumb')}<h2>${c.name}</h2><span class="price">${money(p)}</span></div>
    ${reels([strip(c)], reelStyle(c))}<span class="kls k${kOf(c)}">${KLASS[kOf(c)]}</span>
    <div class="pad"><div class="row two act"><button class="go" id="open"></button><button class="go duelgo" data-tobattle>В батл</button></div>${bar(true)}${c.show ? honest(c) : ''}
    ${ttl('Что может выпасть')}<p class="shown mid">Расцветка и фон могут отличаться от картинки.</p>
@@ -216,7 +221,7 @@ async function play() {
       return { g, b, ret };
     }); save();
   }
-  $('#cur').innerHTML = money(Math.max(0, S.star - list.reduce((a, x) => a + x.ret, 0)));
+  bal(Math.max(0, S.star - list.reduce((a, x) => a + x.ret, 0)));
   await spin(list.map(x => strip(c, x.g, true)), reelStyle(c), list.map(x => !!x.g));
   busy = false; draw(); label();
   if (list.length > 1 || stopped) results(c, list, stopped); else result(c, list[0].g, list[0].b, list[0].ret, p);
@@ -260,7 +265,7 @@ const clock = () => { const m = Math.ceil(freeLeft() / 6e4); return `${Math.floo
 const freeStrip = g => { const rest = [...Object.keys(GIFTS).filter(x => !FREE.includes(x)), ...Object.keys(EXTRA)]; return Array.from({ length: WIN + TAIL }, (_, i) => i === WIN && g ? cell(null, g) : near(i) || i === FROM || rnd() < .4 ? cell(null, look(pick(FREE))) : cell(null, look(pick(rest)))).join(''); };
 function openFree() {
   cur = null;
-  $('#dlg').innerHTML = `<div class="dh"><button class="rb" data-close aria-label="Назад"><svg viewBox="0 0 20 20"><path d="M12.500 4L6.500 10l6 6"/></svg></button><h2>Бесплатный кейс</h2></div>
+  $('#dlg').innerHTML = `${topBar()}<div class="dh"><button class="rb" data-close aria-label="Назад"><svg viewBox="0 0 20 20"><path d="M12.500 4L6.500 10l6 6"/></svg></button><h2>Бесплатный кейс</h2></div>
    ${reels([freeStrip()])}
    <div class="pad"><button class="go" id="open"></button>${bar(false)}${honest()}
    <h3>Как забрать подарок</h3><ol><li>Пригласите двух друзей.</li><li>Каждый пополняет баланс минимум на ${friendStars} звёзд.</li><li>Сыграйте на подарок в кейсах. Выигрыш можно вывести, сам бесплатный подарок нельзя.</li></ol>
@@ -398,6 +403,7 @@ document.addEventListener('click', e => {
   else if ('again' in d) { $('#res').close(); play(); }
   else if (t.id === 'open') play();
   else if (t.id === 'add') openPay();
+  else if ('topup' in d) { if (!busy) openPay(); }
   else if ('payx' in d) $('#pay').close();
   else if (d.sum) { sum = +d.sum; openPay(); }
   else if (t.id === 'paygo') pay();

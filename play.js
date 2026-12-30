@@ -25,8 +25,8 @@ const prize = big => { prizeFx.on($('#res .big')); prizeFx.party(big); };
 
 // ---------- Общее ----------
 let G = null, bet = 50, opts = { mines: 0, plinko: 0, road: 1, house: 1 }, auto = '', round = null, gen = 0;
-const stage = h => { $('#stage').innerHTML = h; }, showBal = n => { $('#cur').innerHTML = money(n); const b = $('#gbal'); if (b) b.innerHTML = money(n); };
-const head = t => `<div class="dh"><button class="rb" data-close aria-label="Назад"><svg viewBox="0 0 20 20"><path d="M12.500 4L6.500 10l6 6"/></svg></button><h2>${t}</h2><span class="price" id="gbal">${money(S.star)}</span></div>`;
+const stage = h => { $('#stage').innerHTML = h; }, showBal = bal;
+const head = t => `${topBar()}<div class="dh"><button class="rb" data-close aria-label="Назад"><svg viewBox="0 0 20 20"><path d="M12.500 4L6.500 10l6 6"/></svg></button><h2>${t}</h2></div>`;
 async function gStart(k, o) {
   if (live) return (await call('game_start', { k, bet, opt: o })).round;
   if (S.star < bet) throw new Error('Не хватает звёзд');
