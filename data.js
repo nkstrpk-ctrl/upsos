@@ -79,5 +79,8 @@ const BACKDROPS = [
   ['Mustard','#d4980d','#c47712'], ['Steel Grey','#97a2ac','#63727c'], ['Cappuccino','#b1907e','#7c6356'],
   ['Burgundy','#a35e66','#6d414a'], ['Light Olive','#c2af64','#887e45'], ['Azure Blue','#5db1cb','#448bab']
 ];
-// Кейсы 50 на 50: главный подарок. Если он не выпал, приходит 10% цены звёздами.
-const PAIRS = 'joyfulbundle evileye mythmask jinglebells hangingstar berrybox bunnymuffin lovecandle recordplayer crystalball valentinebox snoopcigar trappedheart skystilettos rarebird toybear diamondring voodoodoll lowrider lootbag'.split(' ');
+// Кейсы 50 на 50: [главный подарок, второй подарок]. Кейс в 1,5 раза дешевле главного, поэтому второй должен быть дешевле главного примерно в 7 раз:
+// иначе кейс отдаёт больше, чем стоит. Поэтому здесь только дорогие главные подарки.
+const PAIRS = [
+  ['skystilettos','lunarsnake'],['toybear','snakebox'],['rarebird','instantramen'],['diamondring','easteregg'],['voodoodoll','swagbag'],['lowrider','jollychimp'],['lootbag','trappedheart']
+];
