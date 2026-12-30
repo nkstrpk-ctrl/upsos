@@ -149,7 +149,7 @@ async function launch() {
 
 // ---------- Апгрейд и слияние ----------
 let sel = [], goal = null, spinTo = 0;
-const mineG = () => S.inv.filter(x => !x.free && x.status !== 'out'), worth = x => x.v ?? val(x.g), idOf = x => x.id ?? (x.id = -Math.floor(rnd() * 1e9)), sumSel = () => mineG().filter(x => sel.includes(idOf(x))).reduce((a, x) => a + worth(x), 0);
+const mineG = () => S.inv.filter(x => !x.free && x.g !== TGB && x.status !== 'out'), worth = x => x.v ?? val(x.g), idOf = x => x.id ?? (x.id = -Math.floor(rnd() * 1e9)), sumSel = () => mineG().filter(x => sel.includes(idOf(x))).reduce((a, x) => a + worth(x), 0);
 const inStock = () => Object.keys(GIFTS).filter(g => !reserve?.out.includes(g)).sort((a, b) => val(a) - val(b));
 const picker = () => `<h3>Ваши подарки</h3><div class="pickg">${mineG().map(x => `<button data-pick="${idOf(x)}" aria-pressed="${sel.includes(idOf(x))}" style="${bd(x.b)}">${img(x.g)}<span>${money(worth(x))}</span></button>`).join('')}</div>`;
 const nothing = t => `<div class="empty" style="padding:28px 0"><h2>${t}</h2><p>Выиграйте подарок в кейсах или пришлите свой.</p><button class="go" data-goto="cases">К кейсам</button><div class="row"><button class="go alt" data-goto="gifts">Прислать подарок</button></div></div>`;

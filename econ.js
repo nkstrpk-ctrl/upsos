@@ -4,23 +4,26 @@
 // Шанс на подарок считается из цены и возврата: дороже кейс при том же возврате, значит чаще подарок.
 const CASE_RTP = 0.7, CASE_OWN = { 'Бассейн': 0.5 }, rtpOf = c => CASE_OWN[c.name] ?? CASE_RTP;
 const RTP = 0.8, BACK = 0.01, START_RATE = 0.015, GRAM_USD = 0.708;
-const nm = g => GIFTS[g][0];
+const nm = g => g === TGB ? 'Мишка' : GIFTS[g][0];
 const rnd = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 const pick = a => a[Math.floor(rnd() * a.length)];
-// Если подарок не выпал: в кейсах дороже 75 звёзд выпадает мишка. Его можно только продать за 20, поэтому звёзды сразу идут на баланс.
-// В дешёвых кейсах возвращается 1% цены. Шансы на подарки учитывают это.
-const BEAR = 20, BEAR_FROM = 75, bear = c => c.price > BEAR_FROM;
-const back = c => bear(c) ? BEAR : Math.max(1, Math.round(c.price * BACK));
+// Мишка: обычный подарок Telegram за 50 звёзд. Он выпадает, когда не выпал подарок кейса, и бывает вторым призом в «50 на 50».
+// Игрок забирает его подарком или продаёт за 20 звёзд. id нужен, чтобы взять у Telegram официальную картинку.
+const TGB = 'tgbear', BEAR = { id: '5884084605446784134', worth: 50, sell: 20 };
+const known = g => g === TGB || Object.hasOwn(GIFTS, g);
+// В кейсе, где весь возврат меньше цены мишки, его дать нельзя: там на баланс приходит 20 звёзд, а в самых дешёвых 1% цены.
+const BEAR_FROM = 75, bear = c => !c.half && rtpOf(c) * c.price > BEAR.worth * 1.2;
+const back = c => bear(c) ? BEAR.worth : c.price > BEAR_FROM ? BEAR.sell : Math.max(1, Math.round(c.price * BACK));
 
 const HALF_COLORS = ['#e2761b', '#c9303e', '#2f6fd6', '#1a9a8c', '#6a4bd0', '#c79a12', '#e0528c'];
 // Цена округляется: до 5 звёзд у дешёвых, до 10 и 50 у дорогих
 const nice = p => { const s = p < 1000 ? 5 : p < 2000 ? 10 : 50; return Math.max(s, Math.round(p / s) * s); };
 // Все цены и шансы при данном курсе. Возврат игрокам одинаковый при любом курсе.
 function game(rate) {
-  const stars = gram => Math.round(gram * GRAM_USD / rate), val = g => stars(GIFTS[g][1]), low = g => stars(GIFTS[g][2]); // val: средняя цена, low: минимальная на рынке
+  const stars = gram => Math.round(gram * GRAM_USD / rate), val = g => g === TGB ? BEAR.sell : stars(GIFTS[g][1]), cost = g => g === TGB ? BEAR.worth : val(g), low = g => stars(GIFTS[g][2]); // val: за сколько подарок продаётся в приложении, cost: сколько он стоит на самом деле, low: минимальная на рынке
   // Шансы: редкость падает с ценой подарка, а сумма подобрана так, что в среднем возвращается ровно CASE_RTP от ставки.
-  const build = (name, cost, gifts, color) => {
-    const price = nice(cost * START_RATE / rate), b = back({ price });
+  const build = (name, at, gifts, color) => {
+    const price = nice(at * START_RATE / rate), b = back({ name, price });
     const w = gifts.map(g => val(g) ** -1.3), sw = w.reduce((a, b) => a + b);
     const mean = gifts.reduce((a, g, i) => a + w[i] / sw * val(g), 0);
     const win = (rtpOf({ name }) * price - b) / (mean - b);
@@ -28,18 +31,19 @@ function game(rate) {
     return { name, price, color, win, gifts: gifts.map((g, i) => ({ g, p: win * w[i] / sw })).sort((a, b) => val(b.g) - val(a.g)), main: gifts[0], side: gifts.slice(1, 5) };
   };
   const CASES = SECTIONS.flatMap(([sec, colors, list]) => list.map(([n, p, g, show, face], i) => ({ ...build(n, p, g.split(' '), colors[i]), sec, show: show.split(' '), face })));
-  // 50/50: подарок выпадает всегда, главный или второй с равным шансом. Цена не выше 95% главного подарка, иначе в кейсе не было бы смысла: у таких пар возврат чуть больше CASE_RTP.
-  const FIFTY = PAIRS.map(([g, small], i) => {
-    const price = Math.min(Math.ceil((val(g) + val(small)) / 2 / CASE_RTP), Math.floor(val(g) * .95));
-    if (!(val(small) < price && price < val(g))) throw new Error(`50 на 50 «${nm(g)}»: цена кейса должна быть между ценами подарков`);
+  // 50/50: с равным шансом главный подарок или мишка. Кейс в 1,5 раза дешевле главного подарка, поэтому возвращается 75–80%.
+  // Второй приз должен быть дешёвым: с подарком за 450 звёзд такой кейс отдавал бы больше, чем стоит.
+  const FIFTY = PAIRS.map((g, i) => {
+    const price = Math.round(val(g) / 1.5), small = TGB;
+    if (!((val(g) + BEAR.worth) / 2 < price * .9)) throw new Error(`50 на 50 «${nm(g)}»: при такой цене кейс отдаёт почти всё`);
     return { name: nm(g), price, color: HALF_COLORS[i % 7], win: 1, gifts: [{ g, p: .5 }, { g: small, p: .5 }], main: g, side: [small], half: true };
   });
   const ALL = [...CASES, ...FIFTY];
-  return { rate, val, low, CASES, FIFTY, ALL, CHEAPEST: Math.min(...ALL.map(c => c.price)) };
+  return { rate, val, cost, low, CASES, FIFTY, ALL, CHEAPEST: Math.min(...ALL.map(c => c.price)) };
 }
 
-// Один розыгрыш: null означает «без подарка»
-function roll(c) { let r = rnd(); for (const x of c.gifts) if ((r -= x.p) < 0) return x.g; return c.half ? c.gifts[1].g : null; }
+// Один розыгрыш: null означает «без подарка», вместо проигрыша в большинстве кейсов мишка
+function roll(c) { let r = rnd(); for (const x of c.gifts) if ((r -= x.p) < 0) return x.g; return c.half ? c.gifts[1].g : bear(c) ? TGB : null; }
 const anyBd = () => pick([...BACKDROPS.keys()]); // любой фон, шансы равные
 
 // Ежедневный бесплатный кейс: выпадает один из этих подарков, каждый дороже $6.
