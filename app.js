@@ -4,7 +4,7 @@ const TG = window.Telegram?.WebApp?.initData ? window.Telegram.WebApp : null;
 let rate, val, low, CASES, FIFTY, ALL, CHEAPEST;
 const setRate = r => ({ rate, val, low, CASES, FIFTY, ALL, CHEAPEST } = game(r));
 setRate(START_RATE);
-let live = false, friendStars = 50, minTopup = 50, rules = '', me = 0, owner = '', buyPct = 80;
+let live = false, friendStars = 250, minTopup = 50, rules = '', me = 0, owner = '', buyPct = 80;
 // bonus: ставка подарком в звёздах; friends: друзья, выполнившие условие и ещё не зачтённые; last: время бесплатной прокрутки
 const START = { star: 10000, inv: [], bonus: 0, friends: 0, last: 0, ops: [], debt: 0, accepted: true };
 let S = { ...START };
@@ -68,7 +68,8 @@ const bdOf = b => Array.isArray(b) ? b : BACKDROPS[b];
 const bd = b => { const [, x, y] = bdOf(b); return `--a:${x};--b:${y}`; };
 // Резерв приходит с сервера: чего сейчас нет
 let reserve = null;
-const sold = c => !!reserve && c.gifts.some(x => reserve.out.includes(x.g));
+// Кейсы не закрываются: подарки отдаёт вручную аккаунт GIFTER, приложение его запас не видит
+const sold = () => false;
 
 let tab = 'cases', toastT;
 const TABS = [['cases', 'Кейсы', '<circle cx="12" cy="8.500" r="6.500"/><path d="M12 15v7M12 8.500c0-1.500 2.500-1.300 2.500.7S11 12 9.300 10 9 4.800 12.300 4.900"/>'], ['fifty', '50 на 50', '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 8h6M12 13h7"/>'], ['games', 'Игры', '<rect x="2.500" y="7" width="19" height="12" rx="6"/><path d="M8 10.500v5M5.500 13h5M15.500 12h.01M18 14.500h.01"/>'], ['gifts', 'Подарки', '<path d="M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7c-6 0-5-5-2-4 1.500.5 2 4 2 4s.5-3.500 2-4c3-1 4 4-2 4"/>'], ['friends', 'Друзья', '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-5 3-7 7-7s7 2 7 7M16 4.500a4 4 0 0 1 0 7M18.500 14.500c2.300.8 3.500 3 3.500 6.500"/>']];
@@ -100,24 +101,30 @@ const card = c => lazy(`<button class="gm cz ${c.half ? 'dv' : ''} ${sold(c) ? '
 
 const giftBar = () => `<div class="bar3"><button data-gifts="send"><svg viewBox="0 0 24 24"><path d="M12 4v12M6 11l6 6 6-6M4 21h16"/></svg>Прислать</button><button data-gifts="sell"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8zM8 9h.01"/></svg>Продать</button><button data-gifts="out"><svg viewBox="0 0 24 24"><path d="M12 17V4M6 10l6-6 6 6M4 21h16"/></svg>Вывести</button></div>`;
 // Фильтр кейсов по цене и тематике
-const PRICES = [['До 100', 0, 100], ['100–500', 100, 500], ['500–1000', 500, 1000], ['От 1000', 1000, Infinity]], flt = { price: null, secs: [] }, FACE = ['santahat', 'icecream', 'poolfloat', 'lovecandle', 'crystalball', 'lowrider'];
+// Фильтр кейсов: поиск, тематика, сортировка по цене
+const flt = { sec: null, q: null, sort: 0 }, SORTS = ['По темам', 'Сначала дешёвые', 'Сначала дорогие'];
+const low1 = t => t.toLowerCase().replaceAll('ё', 'е');
+const found = c => { const q = low1((flt.q || '').trim()); return !q || low1(c.name).includes(q) || low1(c.sec).includes(q) || c.gifts.some(x => low1(nm(x.g)).includes(q)); };
 const caseList = () => {
-  const [, a, b] = PRICES[flt.price] || ['', 0, Infinity], l = SECTIONS.map(([s], i) => [s, flt.secs.length && !flt.secs.includes(i) ? [] : CASES.filter(c => c.sec === s && c.price >= a && c.price < b)]).filter(x => x[1].length);
-  return l.map(([s, cs]) => `<section><h2>${s}</h2><div class="grid">${cs.map(card).join('')}</div></section>`).join('') || '<div class="empty" style="padding:36px 0"><p>Таких кейсов нет.</p><button class="go alt" data-freset>Сбросить фильтр</button></div>';
+  const l = CASES.filter(c => (flt.sec === null || c.sec === SECTIONS[flt.sec][0]) && found(c)); if (!l.length) return '<div class="empty" style="padding:36px 0"><p>Таких кейсов нет.</p><button class="go alt" data-freset>Показать все</button></div>';
+  if (flt.sort) return `<section><h2>${SORTS[flt.sort]}</h2><div class="grid">${l.sort((a, b) => (a.price - b.price) * (flt.sort === 1 ? 1 : -1)).map(card).join('')}</div></section>`;
+  return SECTIONS.map(([s]) => [s, l.filter(c => c.sec === s)]).filter(x => x[1].length).map(([s, cs]) => `<section><h2>${s}</h2><div class="grid">${cs.map(card).join('')}</div></section>`).join('');
 };
+const filterBar = () => `<div class="flt">${flt.q === null ? `<button class="fi" data-fq aria-label="Поиск"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l5 5"/></svg></button><div class="fchips" role="group" aria-label="Тематика"><button data-fs="" aria-pressed="${flt.sec === null}">Все</button>${SECTIONS.map(([s], i) => `<button data-fs="${i}" aria-pressed="${flt.sec === i}">${s}</button>`).join('')}</div>`
+  : `<label class="fq"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l5 5"/></svg><input id="fq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Кейс или подарок" aria-label="Поиск кейса" value="${esc(flt.q)}"></label><button class="fi" data-fx aria-label="Закрыть поиск"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`}<button class="fi ${flt.sort ? 'on' : ''}" data-fsort aria-label="${SORTS[flt.sort]}. Сменить порядок"><svg viewBox="0 0 24 24"><path d="M7 5v14M3.500 15.500L7 19l3.500-3.500M17 19V5M13.500 8.500L17 5l3.500 3.500"/></svg></button></div>`;
 const VIEWS = {
   cases: () => `${digest()}
     ${S.bonus ? `<p class="bonus">Ставка подарком: <b>${money(S.bonus)}.</b> Выберите любой кейс не дороже этой суммы.</p>` : ''}
-    <div class="themes" role="group" aria-label="Тематика">${SECTIONS.map(([s, cs], i) => `<button data-fs="${i}" aria-pressed="${flt.secs.includes(i)}" style="--c:${cs[0]}"><i>${img(FACE[i] || 'toybear', 'lv')}</i>${s}</button>`).join('')}</div>
-    <div class="caps" role="group" aria-label="Цена">${PRICES.map(([t], i) => `<button data-fp="${i}" aria-pressed="${flt.price === i}">${t}</button>`).join('')}</div>
+    ${filterBar()}
     <div id="caselist">${caseList()}</div>${note()}`,
   fifty: () => `<section><h2 style="font-size:26px;margin-top:20px">50 на 50</h2><p style="margin:0 0 16px;color:var(--dim)">Подарок выпадает всегда: либо главный, либо второй, который дешевле кейса.</p><div class="grid">${FIFTY.map(card).join('')}</div></section>${note()}`,
-  gifts: () => S.inv.length ? `<section><h2 style="font-size:26px;margin-top:20px">Мои подарки</h2><p style="margin:0 0 16px;color:var(--dim)">${S.inv.length} шт. на ${money(S.inv.reduce((a, x) => a + (x.v ?? val(x.g)), 0))}</p>${giftBar()}<div class="grid">${S.inv.map((x, i) => `<div class="inv"><div class="pic" style="${bd(x.b)}">${img(x.g)}</div><div class="t">${nm(x.g)}<small>${x.free ? 'Бесплатный кейс' : x.dep ? 'Ваш подарок' : `Фон ${bdOf(x.b)[0]}`}</small>${x.free ? x.ready ? `<button data-stake="${i}" class="hot">Сыграть на него</button><small class="why">Вывести можно подарок, который на него выиграете</small>` : `<button data-tab="friends">Друзья: ${Math.min(S.friends, NEED)} из ${NEED}</button><small class="why">Откроется, когда ${NEED} друга пополнят баланс от ${friendStars} звёзд</small>` : x.held ? `<small class="why">Заявка на проверке. Подарок придёт, как только мы её подтвердим</small>` : x.status === 'out' ? `<small class="why">Ждёт передачи</small>${owner ? `<button data-owner>Написать @${owner}</button><small class="why">Отправьте любое сообщение, и подарок придёт сам</small>` : ''}` : `<button data-sell="${i}">Продать за ${money(x.v ?? val(x.g))}</button><button data-out="${i}">${x.dep ? 'Забрать обратно' : 'Вывести'}</button>${x.fee ? `<small class="why">Комиссия Telegram ${money(x.fee)}</small>` : ''}`}</div></div>`).join('')}</div></section>${note()}`
+  gifts: () => S.inv.length ? `<section><h2 style="font-size:26px;margin-top:20px">Мои подарки</h2><p style="margin:0 0 16px;color:var(--dim)">${S.inv.length} шт. на ${money(S.inv.reduce((a, x) => a + (x.v ?? val(x.g)), 0))}</p>${giftBar()}<div class="grid">${S.inv.map((x, i) => `<div class="inv"><div class="pic" style="${bd(x.b)}">${img(x.g)}</div><div class="t">${nm(x.g)}<small>${x.free ? 'Бесплатный кейс' : x.dep ? 'Ваш подарок' : `Фон ${bdOf(x.b)[0]}`}</small>${x.free ? x.ready ? `<button data-stake="${i}" class="hot">Сыграть на него</button><small class="why">Вывести можно подарок, который на него выиграете</small>` : `<button data-tab="friends">Друзья: ${Math.min(S.friends, NEED)} из ${NEED}</button><small class="why">Откроется, когда ${NEED} друга пополнят баланс от ${friendStars} звёзд</small>` : x.held ? `<small class="why">Заявка на проверке. Подарок придёт, как только мы её подтвердим</small>` : x.status === 'out' ? `<small class="why">Ждёт передачи</small><button data-owner="${x.id}">Написать @${GIFTER}</button><small class="why">Заявка №${x.id}. Напишите, и подарок передадут</small>` : `<button data-sell="${i}">Продать за ${money(x.v ?? val(x.g))}</button><button data-out="${i}">${x.dep ? 'Забрать обратно' : 'Вывести'}</button>${x.fee ? `<small class="why">Комиссия Telegram ${money(x.fee)}</small>` : ''}`}</div></div>`).join('')}</div></section>${note()}`
     : `${giftBar()}<div class="empty"><i class="lolly"></i><h2>Подарков пока нет</h2><p>Здесь появятся выигранные и присланные подарки.</p><button class="go" data-tab="cases" style="max-width:280px;margin:16px auto;color:#fff">К кейсам</button></div>`,
-  friends: () => { const wait = S.inv.filter(x => x.free && !x.ready).length; return `<section class="rules"><h2 style="font-size:26px;margin:20px 0 6px">Друзья</h2><p>Пригласите двух друзей, и подарок из бесплатного кейса станет доступен.</p>
+  friends: () => { const wait = S.inv.filter(x => x.free && !x.ready).length; return `<section class="rules"><h2 style="font-size:26px;margin:20px 0 6px">Друзья</h2><p>Крутите бесплатный кейс каждый день. Чтобы открыть каждый новый подарок, нужны два новых друга.</p>
     <div class="slots">${[0, 1].map(i => `<div class="${S.friends > i ? 'on' : ''}"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.500"/><path d="M3.500 21c0-5 3.500-7.500 8.500-7.500s8.500 2.500 8.500 7.500"/></svg><b>${S.friends > i ? 'Пополнил' : 'Ждём друга'}</b><span>от ${friendStars} звёзд</span></div>`).join('')}</div>
-    <button class="go" data-invite>Пригласить друга</button>
-    <h2>Как это работает</h2><ol><li>Раз в день крутите бесплатный кейс и получаете подарок.</li><li>Два новых друга заходят по вашей ссылке, каждый пополняет баланс минимум на ${friendStars} звёзд.</li><li>На подарок можно сыграть в кейсах. Сразу вывести или продать его нельзя.</li><li>Всё, что вы на него выиграете, можно вывести.</li></ol><p>Ждут друзей: ${wait}. На каждый бесплатный подарок нужны два новых друга.</p>
+    <div class="letter"><small>Это сообщение получит друг</small><p>${esc(inviteText())}</p></div>
+    <button class="go" data-invite>Отправить друзьям</button>
+    <h2>Как это работает</h2><ol><li>Раз в день крутите бесплатный кейс и получаете подарок.</li><li>Два новых друга заходят по вашей ссылке, каждый пополняет баланс минимум на ${friendStars} звёзд.</li><li>На подарок можно сыграть в кейсах. Сразу вывести или продать его нельзя.</li><li>Всё, что вы на него выиграете, можно вывести.</li></ol><p>Ждут друзей: ${wait}. На каждый бесплатный подарок нужны два новых друга. Один друг засчитывается один раз.</p>
     ${live ? '' : `<div class="demo"><b>Кнопки для проверки</b><p>В настоящем приложении их не будет.</p><button class="go alt" data-demof>Друг пополнил на ${friendStars} звёзд</button><button class="go alt" data-demot>Сбросить таймер кейса</button></div>`}</section>${note()}`; }
 };
 const links = () => `<p class="links"><a href="https://t.me/${CHANNEL}" target="_blank" rel="noopener">Новости</a><a href="https://t.me/${SUPPORT}" target="_blank" rel="noopener">Поддержка</a></p>`;
@@ -325,21 +332,49 @@ async function withdraw(i) {
   const x = S.inv[i];
   if (!live) return toast('В демо-версии вывода нет');
   const j = await act(() => call('withdraw', { id: x.id })); if (!j) return;
-  draw(); refreshGifts(); toast(j.sent ? `${nm(x.g)} передан вам в Telegram` : j.held ? 'Заявка принята, проверяем' : j.sent === false ? `Напишите @${owner}, и подарок придёт` : 'Заявка принята');
+  draw(); refreshGifts();
+  $('#res').innerHTML = `<div class="big" style="${bd(x.b)}">${img(x.g)}</div><div class="pad"><h2>Заявка №${x.id}</h2><p>Напишите аккаунту @${GIFTER}, и он передаст вам ${nm(x.g)}. Подарки отдаёт человек, поэтому это не мгновенно.</p><button class="go" data-owner="${x.id}">Написать @${GIFTER}</button><div class="row"><button class="go alt" data-ok>Позже</button></div></div>`;
+  if (!$('#res').open) $('#res').showModal(); tgBack();
+}
+// Чат с аккаунтом выдачи: сообщение уже набрано, в нём номер заявки и номер игрока
+function writeGifter(id) {
+  const x = S.inv.find(v => String(v.id) === id), t = x ? `Привет! Забираю подарок из UPSOS.\nЗаявка №${x.id}: ${nm(x.g)}\nМой номер: ${me}` : `Привет! Хочу прислать подарок в UPSOS и получить звёзды на баланс.\nМой номер: ${me}`, url = `https://t.me/${GIFTER}?text=${encodeURIComponent(t)}`;
+  TG ? TG.openTelegramLink(url) : window.open(url, '_blank', 'noopener');
+}
+// Приглашение. Условия написаны целиком: друг тратит настоящие звёзды и должен знать об этом до перехода
+const inviteText = () => { const x = S.inv.find(v => v.free && !v.ready); return `🎁 ПОМОГИ МНЕ ЗАБРАТЬ ПОДАРОК!
+
+${x ? `Мне выпал ${nm(x.g)} в UPSOS` : 'Хочу забрать подарок Telegram в UPSOS'}, но он откроется, только если придут ${NEED} новых друга. Очень нужен ты 🙏
+
+Что сделать:
+1️⃣ Открой бота по моей ссылке
+2️⃣ Пополни баланс от ${friendStars} звёзд. Они останутся у тебя, на них можно открывать кейсы. Вывести их обратно звёздами нельзя
+3️⃣ Крути и сам: каждый день один бесплатный кейс
+
+🔞 Только 18+. Это азартная игра, звёзды можно проиграть.`; };
+function invite() {
+  if (!live) return toast('Сейчас демо: звёзды ненастоящие, звать друзей пока некуда');
+  TG.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(`https://t.me/${BOT}?startapp=ref_${me}`)}&text=${encodeURIComponent(inviteText())}`);
 }
 
 // ---------- Пополнение ----------
 const SUMS = [50, 250, 500, 1000, 2500, 5000], MAX = 10000;
 let sum = 500, waiting = false;
 const cin = n => money(n);
-function openPay() {
-  $('#pay').innerHTML = `<div class="dh"><button class="rb" data-payx aria-label="Назад"><svg viewBox="0 0 20 20"><path d="M12.500 4L6.500 10l6 6"/></svg></button><h2>Пополнить баланс</h2></div>
-    <div class="pad"><div class="have"><span>Сейчас на балансе</span><b>${cin(S.star)}</b></div>
-    ${S.debt ? `<p class="note">Долг по возвращённому платежу: ${cin(S.debt)}. Он спишется из следующего пополнения.</p>` : ''}
-    <div class="sums">${SUMS.map(x => `<button data-sum="${x}" aria-pressed="${x === sum}">${cin(x)}</button>`).join('')}</div>
+let payStep = 0; // 0: выбор способа, 1: сумма в звёздах
+const CHEV = '<i class="chev"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></i>';
+function openPay(step) {
+  if (step !== undefined) payStep = step; else if (!$('#pay').open) payStep = 0; if (waiting) payStep = 1;
+  const x = '<button class="px" data-payx aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+  const top = payStep ? `<div class="ph"><button class="px" data-pstep="0" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div><h2>Telegram Stars</h2><p>Выберите сумму</p></div>${x}</div>` : `<div class="ph"><div><h2>Пополнение баланса</h2><p>Выберите способ пополнения</p></div>${x}</div>`;
+  const debt = S.debt ? `<p class="note">Долг по возвращённому платежу: ${cin(S.debt)}. Он спишется из следующего пополнения.</p>` : '';
+  $('#pay').innerHTML = `<i class="grab" aria-hidden="true"></i>${top}<div class="pad"><div class="pbal"><svg class="ic"><use href="#star"/></svg><span>На балансе<b>${S.star.toLocaleString('ru-RU')}</b></span></div>${debt}
+    ${payStep ? `<div class="sums">${SUMS.map(v => `<button data-sum="${v}" aria-pressed="${v === sum}">${cin(v)}</button>`).join('')}</div>
     <label class="own" for="own">Своя сумма<input id="own" inputmode="numeric" autocomplete="off" value="${sum}"></label>
-    <button class="go" id="paygo" ${payOk() && !waiting ? '' : 'disabled'}>${payLabel()}</button><p class="how">${live ? 'Откроется окно оплаты Telegram. Звёзды на балансе нельзя вывести, вывести можно выигранные подарки.' : 'Это демо: звёзды не списываются, баланс игровой.'}</p>
-    ${S.ops.length ? `<h3>Последние пополнения</h3>${S.ops.map(o => `<div class="pr op"><div>${o.refunded ? 'Возвращено' : 'Звёзды'}<small>${new Date(o.t).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</small></div><b>${o.refunded ? '' : '+'}${cin(o.n)}</b></div>`).join('')}` : ''}</div>`;
+    <button class="go" id="paygo" ${payOk() && !waiting ? '' : 'disabled'}>${payLabel()}</button><p class="how">${live ? 'Откроется окно оплаты Telegram. Звёзды на балансе нельзя вывести, вывести можно выигранные подарки.' : 'Это демо: звёзды не списываются, баланс игровой.'}</p>`
+    : `<button class="pway" data-pstep="1"><svg class="ic"><use href="#star"/></svg><span><b>Telegram Stars</b><small>Оплата прямо в Telegram</small></span>${CHEV}</button>
+    <button class="pway" data-pgift><em><svg viewBox="0 0 24 24"><path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C8 7 6.500 5.500 7.500 4S11 4 12 7c1-3 3.500-4.500 4.500-3S16 7 12 7z"/></svg></em><span><b>Подарки Telegram</b><small>Пришлите свой подарок, зачислим звёзды</small></span>${CHEV}</button>
+    ${S.ops.length ? `<h3>Последние пополнения</h3>${S.ops.map(o => `<div class="pr op"><div>${o.refunded ? 'Возвращено' : 'Звёзды'}<small>${new Date(o.t).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</small></div><b>${o.refunded ? '' : '+'}${cin(o.n)}</b></div>`).join('')}` : ''}`}</div>`;
   if (!$('#pay').open) $('#pay').showModal();
   tgBack();
 }
@@ -394,18 +429,23 @@ if (TG) {
 }
 // Окно открывается без рамки на первой кнопке: фокус получает само окно
 document.querySelectorAll('dialog').forEach(d => { d.addEventListener('close', tgBack); const show = d.showModal.bind(d); d.showModal = () => { show(); d.focus({ preventScroll: true }); }; });
-function refilter() { const x = $('.themes')?.scrollLeft || 0, z = $('.caps')?.scrollLeft || 0, y = scrollY; draw(); scrollTo(0, y); $('.themes').scrollLeft = x; $('.caps').scrollLeft = z; }
+function refilter(focus) { const x = $('.fchips')?.scrollLeft || 0, y = scrollY; draw(); scrollTo(0, y); const c = $('.fchips'); if (c) { c.scrollLeft = x; c.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } if (focus) $('#fq')?.focus(); }
+document.addEventListener('input', e => { if (e.target.id !== 'fq') return; flt.q = e.target.value; $('#caselist').innerHTML = caseList(); drawn = null; });
 document.addEventListener('click', e => {
   const l = e.target.closest('.links a'); if (l && TG) { e.preventDefault(); TG.openTelegramLink(l.href); return; }
   const t = e.target.closest('button'); if (!t) return; const d = t.dataset;
   if (d.tab) go(d.tab);
   else if (d.case) { if (!busy) openCase(+d.case); }
-  else if (d.fp) { flt.price = flt.price === +d.fp ? null : +d.fp; refilter(); }
-  else if (d.fs) { const i = +d.fs; flt.secs = flt.secs.includes(i) ? flt.secs.filter(x => x !== i) : [...flt.secs, i]; refilter(); }
-  else if ('freset' in d) { flt.price = null; flt.secs = []; refilter(); }
+  else if ('fs' in d) { flt.sec = d.fs === '' ? null : +d.fs; refilter(); }
+  else if ('fq' in d) { flt.q = ''; refilter(true); }
+  else if ('fx' in d) { flt.q = null; refilter(); }
+  else if ('fsort' in d) { flt.sort = (flt.sort + 1) % 3; refilter(); toast(SORTS[flt.sort]); }
+  else if ('freset' in d) { flt.sec = flt.q = null; refilter(); }
+  else if (d.pstep) openPay(+d.pstep);
+  else if ('pgift' in d) { $('#pay').close(); if (!busy) openGifts('send'); }
   else if (d.sell) sell(+d.sell);
   else if (d.out) withdraw(+d.out);
-  else if ('owner' in d) TG.openTelegramLink(`https://t.me/${owner}?text=${encodeURIComponent($('#dlg').dataset.gifts ? 'Привет! Отправляю подарок в UPSOS' : 'Привет! Забираю подарок из UPSOS')}`);
+  else if ('owner' in d) writeGifter(d.owner);
   else if ('chan' in d) TG ? TG.openTelegramLink(`https://t.me/${CHANNEL}`) : open(`https://t.me/${CHANNEL}`);
   else if ('subbed' in d) act(async () => { try { await call('sub'); } catch (e) { throw new Error(e.sub ? 'Пока не видим подписку. Подпишитесь и нажмите ещё раз' : e.message); } $('#res').close(); toast('Спасибо! Кейсы открыты'); });
   else if ('rules' in d) openRules();
@@ -429,7 +469,7 @@ document.addEventListener('click', e => {
   else if ('free' in d) openFree();
   else if (d.goto) { $('#res').close(); $('#dlg').close(); go(d.goto); }
   else if (d.stake) stake(+d.stake);
-  else if ('invite' in d) live ? TG.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(`https://t.me/${BOT}?startapp=ref_${me}`)}&text=${encodeURIComponent('Кейсы с подарками Telegram. 18+')}`) : toast('В демо-версии приглашений нет');
+  else if ('invite' in d) invite();
   else if ('demof' in d) { S.friends++; const was = S.inv.filter(x => x.ready).length; unlock(); save(); draw(); toast(S.inv.filter(x => x.ready).length > was ? 'Подарок открыт, он в «Моих подарках»' : 'Друг засчитан'); }
   else if ('demot' in d) { S.last = 0; save(); draw(); toast('Бесплатный кейс снова доступен'); }
 });

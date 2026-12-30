@@ -65,7 +65,7 @@ const SECTIONS = [
     ['Лапша',0.5,'instantramen swagbag chillflame victorymedal stellarrocket tamagadget','moneypot freshsocks cloverpin timelessbook'],
     ['Пластинка',6,'recordplayer snoopdogg snoopcigar swagbag lightsword inputkey','cloverpin ionicdryer tophat sharptongue bowtie'],
     ['Лоурайдер',16,'lowrider snoopcigar recordplayer rarebird snoopdogg toybear','westsidesign vintagecigar artisanbrick nekohelmet ionicdryer'],
-    ['Чёрная карта',86,'lowrider lootbag voodoodoll diamondring skystilettos toybear','durovscap swisswatch mightyarm nailbracelet perfumebottle vintagecigar minioscar']]]
+    ['Чёрная карта',70,'lowrider lootbag voodoodoll diamondring skystilettos toybear','durovscap swisswatch mightyarm nailbracelet perfumebottle vintagecigar minioscar']]]
 ];
 // Фоны ваших подарков, цвета взяты с Fragment: [название, центр, край]
 const BACKDROPS = [
