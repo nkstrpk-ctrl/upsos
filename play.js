@@ -7,7 +7,10 @@ const BOLT = '<path d="M34 0L8 44h20L16 84 58 32H36L48 0z" fill="#fff0e9"/>';
 const ALLG = {
   upgrade: { t: 'Апгрейд', how: 'Поставьте свои подарки и выберите подарок дороже. Чем дороже цель, тем меньше зелёная зона. Стрелка остановилась в зоне: подарок ваш. Мимо: поставленные подарки уходят навсегда.', c: 'red', art: () => scene('upgrade') + img('diamondring', 'g1') + '<svg class="up" viewBox="0 0 60 60"><path d="M8 34l22-20 22 20M8 54l22-20 22 20" fill="none" stroke="#ffd98a" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/></svg>' },
   battle: { t: 'Кейсы PvP', pvp: 1, how: 'Двое открывают один и тот же кейс. Кому выпало дороже, тот забирает оба выигрыша.', c: 'split', art: () => scene('battle') + img('lightsword', 'g2') + img('lootbag', 'g3') + `<svg class="bolt" viewBox="0 0 66 84">${BOLT.replace('#fff0e9', '#ffd98a')}</svg>` },
-  rocket: { how: 'Множитель растёт, пока ракета летит. Заберите выигрыш до взрыва.', c: 'dark', art: () => scene('rocket') + '<i class="trail"></i>' + img('stellarrocket', 'g4') },
+  rocket: { how: 'Множитель растёт, пока ракета летит. Заберите выигрыш, пока её не сбил метеорит.' },
+  claw: { how: 'Выберите приз, и лапа поедет за ним. Чем больше множитель, тем реже лапа удерживает приз.' },
+  bubble: { how: 'Каждый вдох увеличивает пузырь и выигрыш. Заберите, пока он не лопнул.' },
+  cascade: { how: 'Соберите 8 одинаковых подарков в любых местах. Они сгорают, сверху падают новые, и всё считается заново.' },
   flight: { how: 'Птица собирает бонусы по дороге. Долетит до леденца: ставка умножается. Промахнётся: ставка сгорает.', c: 'cream', art: () => scene('flight') + img('rarebird', 'g1') },
   mines: { how: 'Открывайте ячейки. Каждая конфета увеличивает выигрыш, мина сжигает ставку. Забрать можно в любой момент.', c: 'red', art: () => scene('mines') + BOMB.replace('<svg', '<svg class="g7"') + img('lolpop', 'g8') },
   plinko: { how: 'Леденец падает по гвоздикам. Чем дальше от середины, тем больше множитель.', c: 'dark', art: () => scene('plinko') + `<svg class="full" viewBox="0 0 120 120">${[1, 2, 3, 4, 5, 6].flatMap(r => Array.from({ length: r + 1 }, (_, i) => `<circle cx="${60 + (i - r / 2) * 15}" cy="${12 + r * 14}" r="2.600" fill="#fff"/>`)).join('')}${pop(67, 47, 9)}</svg>` },
@@ -18,19 +21,21 @@ const ALLG = {
   arena: { t: 'Арена', pvp: 1, how: 'Все ставят в общий банк. Чем больше ставка, тем больше ваша зона. Мяч остановится в зоне победителя, он получает 80% банка.', c: 'split', art: () => scene('arena') + '<svg class="g9" viewBox="0 0 28 28"><circle cx="14" cy="14" r="12.500" fill="#fff" stroke="#000" stroke-width="1.500"/><path d="M8 9q3-4 8-3" fill="none" stroke="#c9c9d0" stroke-width="2" stroke-linecap="round"/></svg>' },
 };
 for (const k in ALLG) ALLG[k].t ||= GAMES[k].t;
+// Какие игры сейчас в меню. Вернуть игру: дописать её имя сюда, остальное на месте
+const ONGAMES = ['rocket', 'claw', 'bubble', 'cascade'];
 // data-on заполняет paintOnline: сколько людей сейчас играет
 const gameCard = k => { const g = ALLG[k]; return `<button class="gm" data-game="${k}" ><span class="lay flat" aria-hidden="true">${img(`cov/${k}-c`)}</span><span class="on" data-on="${k}" hidden></span>${g.pvp ? '<em>PvP</em>' : ''}<b>${g.t}</b></button>`; };
-VIEWS.games = () => lazy(`<section><h2 style="font-size:26px;margin-top:20px">Игры<small data-all></small></h2><div class="games">${Object.keys(ALLG).map(gameCard).join('')}</div></section>${note()}`);
+VIEWS.games = () => lazy(`<section><h2 style="font-size:26px;margin-top:20px">Игры<small data-all></small></h2><div class="games">${ONGAMES.map(gameCard).join('')}</div></section>${note()}`);
 const prize = big => { prizeFx.on($('#res .big')); prizeFx.party(big); };
 
 // ---------- Общее ----------
-let G = null, bet = 50, opts = { mines: 0, plinko: 0, road: 1, house: 1 }, auto = '', round = null, gen = 0;
+let G = null, bet = 50, opts = { claw: 1, cascade: 0, mines: 0, plinko: 0, road: 1, house: 1 }, auto = '', round = null, gen = 0;
 const stage = h => { $('#stage').innerHTML = h; }, showBal = bal;
 const head = t => `${topBar()}<div class="dh"><button class="rb" data-close aria-label="Назад"><svg viewBox="0 0 20 20"><path d="M12.500 4L6.500 10l6 6"/></svg></button><h2>${t}</h2></div>`;
 async function gStart(k, o) {
   if (live) return (await call('game_start', { k, bet, opt: o })).round;
-  if (S.star < bet) throw new Error('Не хватает звёзд');
-  const st = begin(k, bet, o, rnd, Date.now()); S.star += st.win - bet; (S.demo ||= {})[k] = st; save(); return view(st, Date.now());
+  if (S.star < costOf(k, bet, o)) throw new Error('Не хватает звёзд');
+  const st = begin(k, bet, o, rnd, Date.now()); S.star += st.win - st.cost; (S.demo ||= {})[k] = st; save(); return view(st, Date.now());
 }
 async function gMove(k, a) {
   if (live) return (await call('game_move', { k, a })).round;
@@ -49,29 +54,29 @@ const ladderNow = r => LADDER[r.k] && { n: { mines: r.open, house: r.picks }[r.k
 function betBox(max) { return `<div class="bet"><button data-bet="half" aria-label="Вдвое меньше">½</button><label><svg class="ic"><use href="#star"/></svg><input id="bet" inputmode="numeric" autocomplete="off" aria-label="Ставка" value="${bet}"></label><button data-bet="dbl" aria-label="Вдвое больше">×2</button><button data-bet="max" data-max="${max}">Макс</button></div>`; }
 const betOk = max => Number.isInteger(bet) && bet >= LIM.min && bet <= max;
 function goLabel() {
-  const b = $('#gg'); if (!b) return; const max = G === 'arena' ? LIM.max : maxBet(G);
-  b.disabled = busy || !betOk(max); b.innerHTML = !betOk(max) ? `Ставка от ${LIM.min} до ${max}` : S.star < bet ? 'Пополнить баланс' : `${G === 'arena' ? 'Поставить' : 'Играть за'} ${money(bet)}`;
+  if (G === 'cascade') return casSync(); const b = $('#gg'); if (!b) return; const max = G === 'arena' ? LIM.max : maxBet(G);
+  b.disabled = busy || !betOk(max); b.innerHTML = !betOk(max) ? `Ставка от ${LIM.min} до ${max}` : `${G === 'arena' ? 'Поставить' : 'Играть за'} ${money(bet)}`;
 }
 function controls() {
-  const k = G, r = round, how = `<p class="how">${ALLG[k].how}</p>`; if (!GAMES[k]) return;
+  const k = G, r = round, how = `<p class="how">${ALLG[k].how}</p>`; if (!GAMES[k]) return; if (k === 'cascade') return casCtl();
   if (r && !r.done) {
     if (k === 'rocket') { $('#ctl').innerHTML = `<button class="go" data-mv="cash" id="take">Забрать</button>${how}`; return; }
     if (k === 'blackjack') { $('#ctl').innerHTML = `<div class="row two"><button class="go" data-mv="hit" ${busy ? 'disabled' : ''}>Ещё карту</button><button class="go white" data-mv="stand" ${busy ? 'disabled' : ''}>Хватит</button></div>${how}`; return; }
-    const L = ladderNow(r), cash = `<button class="go ${k === 'road' ? 'white' : ''}" data-mv="cash" ${busy || !L.n ? 'disabled' : ''}>${L.n ? `Забрать ${money(winOf(r.bet, L.m(L.n)))}` : k === 'house' ? 'Выберите дверь' : k === 'mines' ? 'Откройте ячейку' : 'Забрать'}</button>`;
-    $('#ctl').innerHTML = (k === 'road' ? `<div class="row two"><button class="go" data-mv="step" ${busy ? 'disabled' : ''}>Шаг ${x2(L.m(L.n + 1))}</button>${cash}</div>` : cash) + how; return;
+    const L = ladderNow(r), cash = `<button class="go ${k === 'road' || k === 'bubble' ? 'white' : ''}" data-mv="cash" ${busy || !L.n ? 'disabled' : ''}>${L.n ? `Забрать ${money(winOf(r.bet, L.m(L.n)))}` : k === 'house' ? 'Выберите дверь' : k === 'mines' ? 'Откройте ячейку' : 'Забрать'}</button>`;
+    const top = winOf(r.bet, L.m(L.n + 1)) > LIM.win; $('#ctl').innerHTML = (k === 'road' || k === 'bubble' ? `<div class="row two"><button class="go" data-mv="step" ${busy || top ? 'disabled' : ''}>${top ? 'Предел' : `${k === 'road' ? 'Шаг' : 'Надуть'} ${x2(L.m(L.n + 1))}`}</button>${cash}</div>` : cash) + how; return;
   }
   const g = GAMES[k];
-  $('#ctl').innerHTML = `${g.opts ? `<div class="modes">${g.opts.map((o, i) => `<button data-opt="${i}" aria-pressed="${opts[k] === i}">${o.t}</button>`).join('')}</div>` : ''}${betBox(maxBet(k))}${k === 'rocket' ? `<label class="own">Забрать автоматически на<input id="auto" inputmode="decimal" autocomplete="off" placeholder="нет" value="${auto}"></label>` : ''}<button class="go" id="gg"></button>${how}`; goLabel();
+  $('#ctl').innerHTML = `${k === 'claw' ? toyRow() : g.opts ? `<div class="modes">${g.opts.map((o, i) => `<button data-opt="${i}" aria-pressed="${opts[k] === i}">${o.t}</button>`).join('')}</div>` : ''}${betBox(maxBet(k))}${k === 'rocket' ? `<label class="own">Забрать автоматически на<input id="auto" inputmode="decimal" autocomplete="off" placeholder="нет" value="${auto}"></label>` : ''}<button class="go" id="gg"></button>${how}`; goLabel();
 }
-async function startGame() {
-  const k = G; if (busy) return; if (live && !S.accepted) return openRules(); if (S.star < bet) return openPay();
-  let o = opts[k]; if (k === 'rocket') { o = auto.trim() ? cents(Number(auto.replace(',', '.'))) : undefined; if (o !== undefined && !(o >= 1.01 && o <= rocketCap(bet))) return toast(`Автовывод от 1,01 до ${rocketCap(bet)}`); }
+async function startGame(mode) {
+  const k = G; if (busy) return; if (live && !S.accepted) return openRules(); let o = mode ?? opts[k]; if (S.star < costOf(k, bet, o)) return openPay();
+  if (k === 'rocket') { o = auto.trim() ? cents(Number(auto.replace(',', '.'))) : undefined; if (o !== undefined && !(o >= 1.01 && o <= rocketCap(bet))) return toast(`Автовывод от 1,01 до ${rocketCap(bet)}`); }
   busy = true; goLabel(); const my = gen; let r;
   try { r = await gStart(k, o); } catch (e) { busy = false; goLabel(); toast(e.message); return; }
   if (my !== gen) { busy = false; return; }
   round = r; showBal(S.star - r.win);
   if (k === 'rocket') { busy = false; STAGE.rocket(r); controls(); launch(); return; }
-  await (SHOW[k] || STAGE[k])(r); busy = false; if (my === gen) finish(r); else draw();
+  await (SHOW[k] || STAGE[k])(r); busy = false; if (my === gen) { finish(r); if (k === 'cascade') casNext(r); } else draw();
 }
 async function moveGame(a) {
   if (busy || !round || round.done) return; const k = G, my = gen, prev = round; busy = true; if (k !== 'rocket') controls(); let r;
@@ -82,9 +87,10 @@ async function moveGame(a) {
 // Итог раунда поверх сцены
 function finish(r) {
   controls(); if (!r.done) return; showBal(S.star); chrome();
-  const e = document.createElement('div'); e.className = 'fin ' + (r.win > r.bet ? 'win' : ''); e.innerHTML = r.win ? `<b>${money(r.win)}</b><span>${r.win === r.bet ? 'Ставка вернулась' : x2(r.m)}</span>` : '<b>Мимо</b><span>Ставка сгорела</span>'; $('#stage').append(e);
-  if (r.win > r.bet) { fx.party(r.win >= r.bet * 3); sound.land(); } else if (!r.win && r.k !== 'mines' && r.k !== 'rocket' && r.k !== 'road') { fx.shake(5); fx.smoke(fx.at($('#stage')), 8); }
-  if (r.win > r.bet && tgHas('6.1')) TG.HapticFeedback?.notificationOccurred('success');
+  const e = document.createElement('div'); e.className = 'fin ' + (r.win > r.cost ? 'win' : ''); e.innerHTML = r.win ? `<b>${money(r.win)}</b><span>${r.win === r.cost ? 'Ставка вернулась' : x2(r.m)}</span>` : '<b>Мимо</b><span>Ставка сгорела</span>'; $('#stage').append(e);
+  if (ONGAMES.includes(r.k)) { if (r.win > r.cost) fx.party(r.win >= r.cost * 3); gameEnd(r); }
+  else if (r.win > r.bet) { fx.party(r.win >= r.bet * 3); sound.land(); } else if (!r.win && r.k !== 'mines' && r.k !== 'road') { fx.shake(5); fx.smoke(fx.at($('#stage')), 8); }
+  if (r.win > r.cost && tgHas('6.1')) TG.HapticFeedback?.notificationOccurred('success');
 }
 
 // ---------- Сцены ----------
@@ -101,9 +107,9 @@ const STAGE = {
   plinko() { const m = PLINKO[opts.plinko].m; stage(`<svg viewBox="0 0 320 306">${Array.from({ length: 10 }, (_, r) => Array.from({ length: r + 1 }, (_, i) => `<circle cx="${plX(r, i)}" cy="${plY(r)}" r="3.500" fill="#fff0e9"/>`).join('')).join('')}${m.map((x, i) => `<g data-slot="${i}"><rect x="${plX(10, i) - 12.500}" y="270" width="25" height="28" rx="7" fill="${x >= 5 ? '#ff4b33' : x >= 2 ? '#ffb21c' : x >= 1 ? '#fff0e9' : '#4d3a78'}"/><text x="${plX(10, i)}" y="288" text-anchor="middle" font-size="10" font-weight="700" fill="${x >= 1 && x < 5 ? '#000' : '#fff'}">${String(x).replace('.', ',')}</text></g>`).join('')}<g id="ball">${pop(0, 0, 9)}</g></svg>`); $('#ball').style.transform = 'translate(160px,14px)'; },
   storm() { stage(`<div class="ring">${RING.map((j, i) => { const a = i / 7 * 2 * Math.PI - Math.PI / 2; return `<span data-p="${j}" style="left:${50 + 37 * Math.cos(a)}%;top:${50 + 37 * Math.sin(a)}%" class="${STORM[j].m >= 5 ? 'big' : STORM[j].m ? '' : 'zero'}">${x2(STORM[j].m)}</span>`; }).join('')}<svg viewBox="0 0 66 84">${BOLT}</svg></div>`); },
   flight() { stage(`<strong class="mult">×1</strong><div class="isle"></div>${img('rarebird', 'bird')}<div class="wave"></div>`); },
-  rocket(r) { stage(`<strong class="mult">×1,00</strong><svg class="path" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="" fill="none" stroke="#ff4b33" stroke-width="5" vector-effect="non-scaling-stroke" stroke-linecap="round"/></svg>${img('stellarrocket', 'ship')}`); place(1); },
 };
-const place = m => { const t = Math.min(1, Math.log(m) / Math.log(12)), x = 8 + 66 * t, y = 12 + 58 * t * t, s = $('.ship'); if (!s) return; s.style.left = x + '%'; s.style.bottom = y + '%'; $('.path path').setAttribute('d', `M0 100Q${x * .62} ${100 - y * .12} ${x + 8} ${100 - y - 8}`); };
+// Это заполняет sweet.js: сцены Ракеты, Крана, Пузыря и Каскада
+let place = () => {}, casCtl, casSync, casNext, toyRow, gameEnd = () => {};
 let dealt = 0; // сколько карт уже на столе: анимируются только новые
 const SHOW = {
   async mines(r, prev, a) {
@@ -128,15 +134,14 @@ const SHOW = {
 };
 async function launch() {
   const my = gen, id = round, t0 = performance.now() - round.ms, mult = () => rocketM(performance.now() - t0); let over = false;
-  const tick = () => { if (over || my !== gen || round !== id) return; const m = mult(), e = $('.mult'); if (!e) return; e.textContent = x2(m.toFixed(2)); place(m); fx.trail(fx.at($('.ship'), .16, .84), ['#ffb21c', '#ff4b33', '#fff0e9'], -90, 90); fx.speed(1 + Math.min(4, m - 1)); const b = $('#take'); if (b && !busy) b.innerHTML = `Забрать ${money(winOf(id.bet, m))}`; requestAnimationFrame(tick); };
+  const tick = () => { if (over || my !== gen || round !== id) return; const m = mult(), e = $('.mult'); if (!e) return; e.textContent = x2(m.toFixed(2)); place(m); const b = $('#take'); if (b && !busy) b.innerHTML = `Забрать ${money(winOf(id.bet, m))}`; requestAnimationFrame(tick); };
   tick();
   let r = null;
   if (live) while (my === gen && round === id && !r) { try { const j = await call('game_watch'); if (!j.round || j.round.done) r = j.round || { ...id, done: true, win: 0 }; } catch { await new Promise(s => setTimeout(s, 1500)); } }
   else while (my === gen && round === id && !r) { const s = fly(S.demo.rocket, Date.now()); if (s.done) { if (!S.demo.rocket.done) { S.star += s.win; S.demo.rocket = s; save(); } r = view(s, Date.now()); } else await new Promise(q => setTimeout(q, 40)); }
   over = true; if (my !== gen || round !== id || !r) return;
-  round = r; SHOW.rocket(r); finish(r);
+  round = r; busy = true; controls(); await SHOW.rocket(r); busy = false; if (my === gen && round === r) finish(r);
 }
-SHOW.rocket = r => { const e = $('.mult'); if (!e) return; const m = (r.win ? r.m : r.crash) || 1; e.textContent = x2(Number(m).toFixed(2)); place(m); fx.speed(1); if (!r.win) { fx.flash('#ff7a4d'); fx.boom(fx.at($('.ship'))); $('#stage').classList.add('boom'); } };
 
 // ---------- Апгрейд и слияние ----------
 let sel = [], goal = null, spinTo = 0;

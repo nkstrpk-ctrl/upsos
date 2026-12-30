@@ -23,12 +23,42 @@ const BJ = 1.64;
 const cardN = c => Math.min(c % 13 + 1, 10); // 0: туз, 10-12: картинки
 function hand(cs) { let t = 0, soft = false; for (const c of cs) { t += cardN(c); if (cardN(c) === 1) soft = true; } return soft && t + 10 <= 21 ? t + 10 : t; }
 const natural = cs => cs.length === 2 && hand(cs) === 21;
-// Ракета: шанс долететь до множителя m равен 0.8 / m. Множитель растёт со временем.
-const SPEED = .00012, rocketM = ms => cents(Math.exp(SPEED * Math.max(0, ms))), rocketT = m => Math.log(m) / SPEED;
+// Ракета: шанс долететь до множителя m равен 0.8 / m. На взлёте множитель растёт медленно, потом разгоняется. rocketT обратна rocketM.
+const SPEED = .00014, EASE = 6000,
+  rocketM = ms => { const t = Math.max(0, ms); return cents(Math.exp(SPEED * t * t / (t + EASE))); }, rocketT = m => { const y = Math.log(m); return (y + Math.sqrt(y * y + 4 * SPEED * y * EASE)) / (2 * SPEED); };
 const rocketCap = bet => Math.min(100, LIM.win / bet);
+
+// Кран: шесть призов, шанс поймать равен 0.8 / множитель
+const CLAW = [{ t: 'Конфета', m: 1.5 }, { t: 'Макарон', m: 2 }, { t: 'Пончик', m: 3 }, { t: 'Звезда', m: 5 }, { t: 'Мишка', m: 10 }, { t: 'Корона', m: 25 }], clawP = i => RTP / CLAW[i].m;
+// Пузырь: множитель после каждого вдоха. Шанс дойти до ступени k равен 0.8 / BUB[k]
+const BUB = [1, 1.1, 1.25, 1.45, 1.7, 2, 2.4, 3, 3.8, 5, 7, 10, 15, 25, 50, 100], bubP = k => (k > 1 ? BUB[k - 1] : RTP) / BUB[k];
+// Каскад: 8 одинаковых подарков в любых местах сгорают, сверху падают новые. Леденцы с числом умножают выигрыш вращения.
+// Обычное вращение возвращает 60%, бонус (8 бесплатных вращений, в среднем ×12) ещё 20%. С двойным шансом ставка ×1,25: (60 + 40) / 1,25 = 80%. Покупка бонуса стоит 15 ставок: 12 / 15 = 80%.
+const CAS = { cols: 6, rows: 5, need: 8, top: 100, spins: 8, p: 1 / 60, ante: 1.25, buy: 15,
+  sym: ['icecream', 'lolpop', 'springbasket', 'poolfloat', 'santahat', 'lovecandle', 'bunnymuffin', 'diamondring'], w: [18, 17, 15, 14, 12, 10, 8, 6],
+  pay: [[.15, .4, 1.5], [.2, .5, 2], [.25, .6, 2.5], [.3, .8, 3], [.4, 1, 4], [.6, 1.5, 8], [1, 3, 15], [2, 6, 40]], // за 8–9, 10–11, 12 и больше
+  orb: .012, orbs: [{ m: 2, p: .5 }, { m: 3, p: .25 }, { m: 5, p: .15 }, { m: 10, p: .07 }, { m: 25, p: .03 }], free: .077 };
+const casPay = (s, n) => n < CAS.need ? 0 : CAS.pay[s][n > 11 ? 2 : n > 9 ? 1 : 0];
+function cascade(R, orb) {
+  const { cols: C, rows: H, w: W } = CAS, sw = W.reduce((a, b) => a + b);
+  // 0…7 подарок, отрицательное число: леденец-множитель
+  const one = () => { if (R() < orb) return -draw1(R, CAS.orbs).m; let r = R() * sw; for (let i = 0; i < W.length; i++) if ((r -= W[i]) < 0) return i; return W.length - 1; };
+  let g = Array.from({ length: C * H }, one), base = 0; const grid = g, steps = [];
+  for (;;) {
+    const n = W.map((_, s) => g.filter(x => x === s).length), hit = n.map((k, s) => s).filter(s => n[s] >= CAS.need); if (!hit.length) break;
+    const pay = hit.reduce((a, s) => a + casPay(s, n[s]), 0), next = []; base += pay;
+    for (let x = 0; x < C; x++) { const col = []; for (let y = 0; y < H; y++) if (!hit.includes(g[y * C + x])) col.push(g[y * C + x]); while (col.length < H) col.unshift(one()); col.forEach((v, y) => { next[y * C + x] = v; }); }
+    steps.push({ hit, pay: +pay.toFixed(2), grid: next }); g = next;
+  }
+  const mul = g.reduce((a, x) => x < 0 ? a - x : a, 0); base = +base.toFixed(2);
+  return { grid, steps, base, mul, m: base ? +(base * (mul || 1)).toFixed(2) : 0 };
+}
+// Сколько списывается за раунд: режим 1 двойной шанс, режим 2 покупка бонуса
+const costOf = (k, bet, opt) => k !== 'cascade' ? bet : opt === 1 ? Math.ceil(bet * CAS.ante) : opt === 2 ? bet * CAS.buy : bet;
 
 const GAMES = {
   rocket: { t: 'Ракета' }, flight: { t: 'Рейс', top: 32 }, mines: { t: 'Мины', opts: MINES.map(n => ({ t: `${n} мин` + (n === 3 ? 'ы' : '') })) }, plinko: { t: 'Plinko', opts: PLINKO, top: 40 },
+  claw: { t: 'Кран', opts: CLAW, top: 25 }, bubble: { t: 'Пузырь' }, cascade: { t: 'Каскад', opts: [{ t: 'Обычный' }, { t: 'Двойной шанс' }, { t: 'Бонус' }], top: CAS.top },
   storm: { t: 'Шторм', top: 100 }, road: { t: 'Дорога', opts: ROAD }, house: { t: 'Особняк', opts: HOUSE }, blackjack: { t: 'Блэкджек' },
 };
 const maxBet = k => Math.min(LIM.max, Math.floor(LIM.win / (GAMES[k].top || 1)));
@@ -39,13 +69,21 @@ const end = (st, m) => { st.done = true; st.m = m; st.win = winOf(st.bet, m); re
 const LADDER = {
   mines: st => ({ k: st.open.length, max: CELLS - MINES[st.opt], m: k => minesM(MINES[st.opt], k) }),
   road: st => ({ k: st.at, max: LANES, m: k => roadM(st.opt, k) }),
+  bubble: st => ({ k: st.at, max: BUB.length - 1, m: k => BUB[k] }),
   house: st => ({ k: st.picks.length, max: FLOORS, m: k => houseM(st.opt, k) }),
 };
 function begin(k, bet, opt, R, now) {
   const g = Object.hasOwn(GAMES, k) ? GAMES[k] : no('Такой игры нет');
   if (!Number.isInteger(bet) || bet < LIM.min || bet > maxBet(k)) no(`Ставка от ${LIM.min} до ${maxBet(k)} звёзд`);
   if (g.opts ? !(Number.isInteger(opt) && g.opts[opt]) : k !== 'rocket' && opt != null) no('Выберите режим игры');
-  const st = { k, bet, opt: opt ?? null, done: false, win: 0 };
+  const st = { k, bet, cost: costOf(k, bet, opt), opt: opt ?? null, done: false, win: 0 };
+  if (k === 'claw') { st.got = R() < clawP(opt); end(st, st.got ? CLAW[opt].m : 0); }
+  if (k === 'bubble') { const u = R(); st.at = 0; st.hit = 1; while (st.hit < BUB.length && u < RTP / BUB[st.hit]) st.hit++; } // hit: вдох, на котором пузырь лопнет. view() прячет его до конца
+  if (k === 'cascade') {
+    const first = opt === 2 ? null : cascade(R, CAS.orb), lucky = opt === 2 || R() < CAS.p * (opt === 1 ? 2 : 1);
+    if (first) st.first = first; if (lucky) st.free = Array.from({ length: CAS.spins }, () => cascade(R, CAS.free));
+    end(st, cents(Math.min(CAS.top, (first?.m || 0) + (st.free || []).reduce((a, x) => a + x.m, 0))));
+  }
   if (k === 'mines') { const a = [...Array(CELLS).keys()]; for (let i = CELLS - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } st.bombs = a.slice(0, MINES[opt]); st.open = []; }
   if (k === 'road') { st.at = 0; st.hit = 1; while (st.hit <= LANES && R() < ROAD[opt].p) st.hit++; }
   if (k === 'house') { st.traps = Array.from({ length: FLOORS }, () => Math.floor(R() * HOUSE[opt].d)); st.picks = []; }
@@ -73,6 +111,7 @@ function move(old, a, R, now) {
   if (a.cash) return L.k ? end(st, L.m(L.k)) : no('Сначала сделайте ход');
   if (winOf(st.bet, L.m(L.k + 1)) > LIM.win) no('Это предел выигрыша, забирайте');
   if (st.k === 'mines') { if (!Number.isInteger(a.i) || a.i < 0 || a.i >= CELLS || st.open.includes(a.i)) no('Выберите закрытую ячейку'); if (st.bombs.includes(a.i)) { st.last = a.i; return end(st, 0); } st.open.push(a.i); }
+  if (st.k === 'bubble') { if (!a.step) no('Надуйте или заберите'); if (st.at + 1 === st.hit) return end(st, 0); st.at++; }
   if (st.k === 'road') { if (st.at + 1 === st.hit) return end(st, 0); st.at++; }
   if (st.k === 'house') { if (!Number.isInteger(a.i) || a.i < 0 || a.i >= HOUSE[st.opt].d) no('Выберите дверь'); st.picks.push(a.i); if (st.traps[st.picks.length - 1] === a.i) return end(st, 0); }
   return L.k + 1 === L.max ? end(st, L.m(L.max)) : st;
