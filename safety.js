@@ -114,8 +114,8 @@ const GUIDE = () => [
   ['Как открыть кейс', [
     `Подпишитесь на канал @${CHANNEL}: без подписки кейсы на звёзды не открываются.`,
     'Выберите кейс и нажмите «Открыть за…». Кнопки x1–x5 открывают сразу несколько.',
-    `Шанс написан на карточке каждого подарка. Если подарок не выпал, выпадает мишка: подарок Telegram за ${BEAR.worth} звёзд. Его можно забрать или продать за ${BEAR.sell}. В «Бассейне» вместо мишки приходят ${BEAR.sell} звёзд.`,
-    'В «70 на 30» подарок выпадает всегда: с шансом 30% дорогой, с шансом 70% дешёвый.',
+    `Нажмите на подарок в кейсе, и появится его шанс. Если подарок не выпал, выпадает мишка: подарок Telegram за ${BEAR.worth} звёзд. Его можно забрать или продать за ${BEAR.sell}. В «Бассейне» вместо мишки приходят ${BEAR.sell} звёзд.`,
+    'В «Это или это» подарок выпадает всегда: с шансом 30% дорогой, с шансом 70% дешёвый.',
     `Ежедневный кейс бесплатный и без проигрыша: ${DAILY.map(x => `${x.g ? nm(x.g) : `${x.from}–${x.to} звёзд`} ${pct(x.p)}`).join(', ')}.`]],
   ['Как играть', [
     'Откройте «Игры», выберите ставку и нажмите «Играть за…». Правила написаны внутри каждой игры.',
@@ -125,7 +125,12 @@ const GUIDE = () => [
     `Нажмите «Написать @${GIFTER}». Номер заявки уже будет в сообщении, просто отправьте его.`,
     'Подарок передаёт человек, поэтому он приходит не сразу. Вместо вывода подарок можно продать за звёзды.']],
 ];
+// Шансы всех кейсов. В кейсе шанс виден по нажатию на подарок, здесь все сразу.
+// Если инструкцию открыли из кейса, его строка уже раскрыта
+const chances = () => { const row = (t, p) => `<li><span>${t}</span><b>${pct(p)}</b></li>`, box = (t, open, l) => `<details ${open ? 'open' : ''}><summary>${t}</summary><ul class="chl">${l}</ul></details>`, on = !!$('#open');
+  return box('Ежедневный кейс', on && !cur && freeKind === 'daily', DAILY.map(x => row(x.g ? nm(x.g) : `${x.from}–${x.to} звёзд`, x.p)).join('')) + box('Кейс для друзей', on && !cur && freeKind === 'friends', FREE.map(g => row(nm(g), 1 / FREE.length)).join(''))
+    + ALL.map(c => box(`${c.name}, ${money(c.price)}`, on && c === cur, c.gifts.map(x => row(nm(x.g), x.p)).join('') + (c.half ? '' : row(bear(c) ? 'Мишка' : `Без подарка, ${back(c)} звёзд на баланс`, 1 - c.win)))).join(''); };
 function openGuide() {
-  $('#res').innerHTML = `<div class="safe"><div class="sh"><h2>Инструкция</h2><button class="rb" data-ok aria-label="Закрыть"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div><div class="sbody">${GUIDE().map(([t, l], i) => `<section><h3><i>${i + 1}</i>${t}</h3><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></section>`).join('')}<button class="go" data-ok>Понятно</button></div></div>`;
+  $('#res').innerHTML = `<div class="safe"><div class="sh"><h2>Инструкция</h2><button class="rb" data-ok aria-label="Закрыть"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div><div class="sbody">${GUIDE().map(([t, l], i) => `<section><h3><i>${i + 1}</i>${t}</h3><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></section>`).join('')}<section class="chs"><h3><i>${GUIDE().length + 1}</i>Шансы в кейсах</h3>${chances()}</section><button class="go" data-ok>Понятно</button></div></div>`;
   $('#res').showModal(); $('#res').scrollTop = 0; tgBack();
 }

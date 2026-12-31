@@ -79,7 +79,7 @@ const BACKDROPS = [
   ['Mustard','#d4980d','#c47712'], ['Steel Grey','#97a2ac','#63727c'], ['Cappuccino','#b1907e','#7c6356'],
   ['Burgundy','#a35e66','#6d414a'], ['Light Olive','#c2af64','#887e45'], ['Azure Blue','#5db1cb','#448bab']
 ];
-// Кейсы 70 на 30: [дорогой подарок, шанс 30%, и дешёвый, шанс 70%]. Цена считается в econ.js.
+// Кейсы Это или это: [дорогой подарок, шанс 30%, и дешёвый, шанс 70%]. Цена считается в econ.js.
 const PAIRS = [
   ['skystilettos','lunarsnake'],['toybear','snakebox'],['rarebird','instantramen'],['diamondring','easteregg'],['voodoodoll','swagbag'],['lowrider','jollychimp'],['lootbag','trappedheart']
 ];
