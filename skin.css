@@ -294,3 +294,26 @@ nav em{top:3px;left:calc(50% + 6px);min-width:20px;text-align:center;box-shadow:
 #dlg .cbar.one #open{grid-area:1/1;gap:.3em;white-space:nowrap}#dlg .cbar.one .uis{grid-area:1/2}#res .big:has(.disp){display:grid;place-items:center}#res .big .disp{display:flex;align-items:center;gap:.12em}
 .spots button:last-child{--c:#c85f4f!important}
 #res .big{position:relative}#res .big .disp{position:absolute;z-index:3;inset:0;justify-content:center}@media(max-width:379px){#dlg .cbar.one #open{font-size:15px;padding:0 6px}}
+
+/* ---------- Единый вид кнопок: ровный цвет, почти прямые углы, без градиентов, теней и ободков ---------- */
+:root{--r:8px;--btn:#c0594a;--btn2:#2b2326}
+#main .go,#nav button,dialog .go,.bar3 button,.inv button,.tile,.fi,.fchips button,.rb,.mul button,.uis button,.usw,.usw button,.ubet>*,.uquick button,.utools button,.uval,.uval b,.bet>*,.toys button,.spots button,.tix button,.luck button,.pway,.ph .px,.own input,.cp .cp-buy,.cp .cp-ante,.cp .cp-bet button,.cp .cp-bet label,.cp .cp-go,.fq,.demo,.slots div,.letter,.bal,.bal>*,.bal i{border-radius:var(--r)!important;box-shadow:none!important;text-shadow:none!important}
+#main .go,dialog .go{background:var(--btn)!important;color:#fff!important;border:0}
+#main .go:active,dialog .go:active{background:#a94b3e!important;translate:none}
+#main .go.white,dialog .go.white{background:#f3ebe3!important;color:#17110f!important}#main .go.white:active,dialog .go.white:active{background:#dcd2c8!important}
+#main .go.alt,dialog .go.alt,.cbar .go.duelgo{background:var(--btn2)!important}#main .go.alt:active,dialog .go.alt:active{background:#3a3034!important}
+dialog .ugo .go{background:#eec04a!important;color:#1b1406!important}dialog .ugo .go:active{background:#d9ab38!important}dialog .ugo .go:disabled{background:#2d3048!important;color:#9aa0c0!important}
+#main .go:disabled,dialog #ctl .go.white:disabled,dialog .go:disabled:not([data-up]){background:#2b2526!important;color:#a99da0!important;filter:none;opacity:1}
+.bar3 button,.inv button.hot{background:var(--btn)!important;color:#fff!important}.inv button:not(.hot){background:#352c30!important;color:#fff!important}
+.fi,.fchips button,.mul button,.uis button,.rb,.ph .px{background:var(--btn2)!important;border:0!important}.fchips [aria-pressed=true],.mul [aria-pressed=true]{background:var(--btn)!important}.uis [data-ui=fast][aria-pressed=true]{color:#f2c955}.stage.upgrade .uis button{background:none!important}
+.bal{background:#1d181a!important;border:0!important}.bal i{background:var(--btn)!important}
+.tile.t1{background:#4a3bb0!important}.tile.t2{background:#1f7352!important}.tile.t3{background:#17775c!important}.tile::before,.tile::after{border-radius:var(--r)!important}
+.slots div{border:0!important;background:#1d181a}.slots .on{background:#f3ebe3!important}.letter{border:0!important}
+.usw [aria-pressed=true]{background:#5a62dd!important}.uquick [aria-pressed=true],.utools [aria-pressed=true],.uval b{background:#eec04a!important}.utools .uall{border-radius:0!important}
+.ucard,.ustrip button,.uown button{border-radius:10px!important}
+.cp .cp-buy{background:#b9502f!important}.cp .cp-ante{background:#17544f!important}.cp .cp-ante[aria-checked=true]{background:#0b7f5b!important}.cp .cp-go{background:#7a46e0!important}
+.gm,.gm .art,.pz,.brd,.cp,.inv,.inv .pic,.bcard,.buyb .bpic{border-radius:12px!important}
+#nav button[aria-current=page]{background:var(--btn)!important;margin-top:0}#nav button[aria-current=page]::before{display:none}
+.price,.tag,.pbal,.pway i,.toup .go,.tally{border-radius:var(--r)!important}.pbal,.price,.tag,.tally{box-shadow:none!important}.tag{background:#eec04a!important}
+.gm.cz .cb{border-radius:12px!important}#res,.safe{border-radius:14px!important}
+.bar3 button svg,.bar3 button path{stroke:#fff!important;fill:none!important}
