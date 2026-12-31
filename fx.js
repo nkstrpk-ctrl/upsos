@@ -2,11 +2,12 @@
 const HOT = ['#ff4b33', '#ffb21c', '#fff0e9'], PARTY = ['#ff4b33', '#ffb21c', '#fff0e9', '#45bbff', '#ff69aa', '#35dfa3'];
 // Фон каждой игры: сколько частиц, куда летят (точек в секунду), длина следа, цвета
 const AIR = {
+  cascade: { n: 26, vx: 5, vy: -12, c: ['#ffffff', '#ffd0ff', '#d9b8ff'] },
   rocket: { n: 46, vx: -34, vy: 46, len: .16, c: ['#ffffff', '#9fc4ff'] }, storm: { n: 44, vx: -60, vy: 420, len: .035, c: ['#8fb2ff'] },
   flight: { n: 16, vx: -90, vy: 4, len: .3, c: ['#ffffff'] }, mines: { n: 22, vx: 6, vy: -34, c: ['#ff7a4d', '#ffb21c'] },
   plinko: { n: 24, vx: 4, vy: -12, c: ['#c9b3ff', '#ffffff'] }, road: { n: 14, vx: -26, vy: -8, c: ['#ffe7a8'] },
   house: { n: 22, vx: 10, vy: -9, c: ['#c4a2ff', '#ffd98a'] }, blackjack: { n: 20, vx: 5, vy: -14, c: ['#ffd98a'] },
-  upgrade: { n: 30, vx: 0, vy: -62, len: .1, c: ['#5ff0c8', '#ffd98a'] }, merge: { n: 26, vx: 14, vy: -22, c: ['#ffb3d1', '#ffd98a'] },
+  upgrade: { n: 30, vx: 0, vy: -14, c: ['#f5cf5f', '#8f9bff'] }, merge: { n: 26, vx: 14, vy: -22, c: ['#ffb3d1', '#ffd98a'] },
   battle: { n: 28, vx: 0, vy: -46, c: ['#ff7a66', '#7db4ff'] }, arena: { n: 20, vx: 8, vy: -16, c: ['#ffd98a', '#ffffff'] },
 };
 function makeFx() {

@@ -59,13 +59,16 @@ const wait = ms => new Promise(r => setTimeout(r, still() ? 0 : ms / rate()));
 const pace = a => { if (rate() !== 1) a.updatePlaybackRate(rate()); return a; };
 const giftImg = g => `<img src="img/${g}.webp" alt="" draggable="false">`, dec = (n, d = 2) => (+n.toFixed(d)).toLocaleString('ru-RU'), ease = 'cubic-bezier(.3,.7,.3,1)';
 const mv = (e, k, ms, o = {}) => still() || !e ? Promise.resolve() : pace(e.animate(k, { duration: ms, easing: ease, fill: 'both', ...o })).finished.catch(() => {});
-const orb = m => `<span class="orb o${m}"><svg viewBox="0 0 28 28" aria-hidden="true"><use href="#coin"/></svg><b>×${m}</b></span>`;
+const CRY = '<svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="var(--c4)" stroke-width="2.500" stroke-linejoin="round"><path d="M16 88L5 54l16-19 18 53z" fill="var(--c3)"/><path d="M21 35l3 22 15 31L5 54z" fill="var(--c2)" stroke="none"/><path d="M84 88l11-38-17-18-18 56z" fill="var(--c3)"/><path d="M78 32l-3 24-15 32 14-52z" fill="var(--c2)" stroke="none"/><path d="M50 3l25 28-5 60-20 7-20-7-5-60z" fill="var(--c2)"/><path d="M50 3L25 31l5 60 14-44z" fill="var(--c1)" stroke="none"/><path d="M50 3l25 28-5 60-14-46z" fill="var(--c3)" stroke="none"/><path d="M50 3L44 47l6 51 6-53z" fill="#fff" fill-opacity=".55" stroke="none"/><path d="M50 3l25 28-5 60-20 7-20-7-5-60z" fill="none"/></g><path d="M34 34l9-13" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>';
+const orb = m => `<span class="orb o${m}">${CRY}<b>×${m}</b></span>`;
+const bigCry = `<div class="bigcry" aria-hidden="true"><i></i><span class="orb o25">${CRY}</span><b>до ×${CAS.top}</b></div>`;
+const won = m => money(winOf(round?.bet || bet, m)); // выигрыш показываем сразу в звёздах
 const symHTML = v => v < 0 ? orb(-v) : giftImg(CAS.sym[v]);
 const symEl = (v, x, y) => { const e = document.createElement('div'); e.className = 'sy'; e.dataset.s = v; e.style.left = x * 100 / CAS.cols + '%'; e.style.top = y * 100 / CAS.rows + '%'; e.innerHTML = symHTML(v); return e; };
-const tally = (base, mul) => { const t = $('.tally'); if (t) t.innerHTML = base ? `<span>${mul ? `×${dec(base)} на` : 'Собрано'}</span><b>×${mul || dec(base)}</b>` : `<span>Соберите ${CAS.need} одинаковых</span>`; };
+const tally = (base, mul, got) => { const t = $('.tally'); if (!t) return; t.classList.toggle('on', !!base); t.innerHTML = base ? `<b>${got && mul ? won(+(base * mul).toFixed(2)) : won(base)}</b>${mul ? `<i>×${mul}</i>` : ''}` : `<span>Соберите ${CAS.need} одинаковых</span>`; };
 const DEMO = [0, 4, 1, 5, 2, 3, 6, 1, 3, 0, 4, 7, 2, 5, -10, 6, 1, 0, 3, 7, 2, 4, 5, 1, 1, 0, 6, 3, 2, 4];
 const spark = (host, x, y) => { if (still()) return; const e = document.createElement('i'); e.className = 'zap'; e.style.left = x + 'px'; e.style.top = y + 'px'; host.append(e); e.animate([{ scale: .2, opacity: 1 }, { scale: 1.5, opacity: 0 }], { duration: 380, easing: 'ease-out' }).finished.then(() => e.remove(), () => e.remove()); };
-const casTable = () => `<details class="tbl"><summary>Сколько платит каждый подарок</summary><div class="ct"><span></span><b>8–9</b><b>10–11</b><b>12+</b>${CAS.sym.map((g, i) => [i, g]).reverse().map(([i, g]) => giftImg(g) + CAS.pay[i].map(p => `<span>×${dec(p)}</span>`).join('')).join('')}</div><p>Леденцы с числом складываются и умножают весь выигрыш раунда. Предел ×${CAS.top} за раунд.</p></details>`;
+const casTable = () => `<details class="tbl"><summary>Сколько платит каждый подарок</summary><div class="ct"><span></span><b>8–9</b><b>10–11</b><b>12+</b>${CAS.sym.map((g, i) => [i, g]).reverse().map(([i, g]) => giftImg(g) + CAS.pay[i].map(p => `<span>×${dec(p)}</span>`).join('')).join('')}</div><p>Числа на кристаллах складываются и умножают весь выигрыш вращения. Предел ×${CAS.top} за раунд.</p></details>`;
 
 // ---------- Ракета ----------
 let RK = null;
@@ -265,9 +268,10 @@ SHOW.bubble = async (r, prev, a) => {
 
 // ---------- Каскад ----------
 STAGE.cascade = r => {
-  const x = r?.free?.at(-1) || r?.first, g = x ? x.steps.at(-1)?.grid || x.grid : DEMO; stage('<div class="fs" role="status"></div><div class="tally"></div><div class="brd"></div>');
-  $('.brd').append(...g.map((v, i) => symEl(v, i % CAS.cols, Math.floor(i / CAS.cols)))); tally(x?.base, x?.mul);
+  const x = r?.free?.at(-1) || r?.first, g = x ? x.steps.at(-1)?.grid || x.grid : DEMO; stage(`${bigCry}<div class="tally"></div><div class="brd"></div><div class="fs" role="status"></div>`);
+  $('.brd').append(...g.map((v, i) => symEl(v, i % CAS.cols, Math.floor(i / CAS.cols)))); tally(r ? x?.base : 0, x?.mul, true);
 };
+  const BITS = [['#e9a26a', '#fff0d8'], ['#ffd84a', '#fff'], ['#6fe05a', '#e0ffd0'], ['#ff5a4a', '#5ab8ff'], ['#a86bff', '#f0d9ff'], ['#7ae0ff', '#ff9be8'], ['#ffb04a', '#ff5a3a'], ['#c77bff', '#ffd98a']];
   async function casSpin(r) {
     const my = gen, ok = () => my === gen && $('.brd'), C = CAS.cols, H = CAS.rows; tally(0); let base = 0;
     const old = [...document.querySelectorAll('.sy')]; await Promise.all(old.map((e, i) => mv(e, [{ transform: 'none' }, { transform: `translateY(${H * 110}%)` }], 260, { delay: (i % C) * 28, easing: 'ease-in' }))); if (!ok()) return; old.forEach(e => e.remove());
@@ -277,8 +281,8 @@ STAGE.cascade = r => {
     let g = r.grid, n = 0;
     for (const s of r.steps) {
       if (!ok()) return; const hits = cells.filter((e, i) => s.hit.includes(g[i])); $('.brd').classList.add('dim'); hits.forEach(e => e.classList.add('w')); FX.tick(n * 2); base += s.pay; await wait(480); if (!ok()) return;
-      const tag = document.createElement('b'); tag.className = 'plus'; tag.textContent = '+×' + dec(s.pay); $('.brd').append(tag); tally(base); mv($('.tally'), [{ scale: 1 }, { scale: 1.12 }, { scale: 1 }], 260); FX.crack(Math.min(3, n++));
-      const b = $('.brd').getBoundingClientRect(); if (rate() < 2 && !still()) hits.slice(0, 10).forEach(e => { const q = e.getBoundingClientRect(); spark($('.brd'), q.left - b.left + q.width / 2, q.top - b.top + q.height / 2); });
+      const tag = document.createElement('b'); tag.className = "cplus"; tag.innerHTML = '+' + won(s.pay); $('.brd').append(tag); tally(base); mv($('.tally'), [{ scale: 1 }, { scale: 1.12 }, { scale: 1 }], 260); FX.crack(Math.min(3, n++));
+      const b = $('.brd').getBoundingClientRect(); if (rate() < 2 && !still()) hits.slice(0, 10).forEach((e, i) => { const q = e.getBoundingClientRect(); spark($('.brd'), q.left - b.left + q.width / 2, q.top - b.top + q.height / 2); fx.sparks(fx.at(e), 5, BITS[g[cells.indexOf(e)]], 150); });
       await Promise.all(hits.map(e => mv(e, [{ scale: 1.14, opacity: 1 }, { scale: 1.3, opacity: 1, offset: .3 }, { scale: 0, opacity: 0 }], 260))); if (!ok()) return; tag.remove(); $('.brd').classList.remove('dim');
       const next = [], falls = [];
       for (let x = 0; x < C; x++) { const keep = []; for (let y = 0; y < H; y++) { const e = cells[y * C + x]; s.hit.includes(g[y * C + x]) ? e.remove() : keep.push([e, y]); } const add = H - keep.length;
@@ -287,15 +291,16 @@ STAGE.cascade = r => {
       cells = next; g = s.grid; await Promise.all(falls); FX.click(); await wait(160);
     }
     if (!ok()) return;
-    if (r.base && r.mul) { let m = 0; for (const e of cells.filter(e => +e.dataset.s < 0)) { if (!ok()) return; e.classList.add('w'); m -= +e.dataset.s; tally(r.base, m); FX.tick(8); await mv(e, [{ scale: 1 }, { scale: 1.5 }, { scale: 1.1 }], 420); } await wait(380); }
-    if (ok()) tally(r.base, r.mul); await wait(r.base ? 300 : 120);
+    if (r.base && r.mul) { let m = 0; for (const e of cells.filter(e => +e.dataset.s < 0)) { if (!ok()) return; e.classList.add('w'); m -= +e.dataset.s; tally(r.base, m); FX.tick(8); if (!still()) { fx.bolt(fx.at($('.tally')), fx.at(e)); fx.sparks(fx.at(e), 12, ['#ffffff', '#ff9be8', '#c9a6ff'], 170); } await mv(e, [{ scale: 1 }, { scale: 1.5 }, { scale: 1.1 }], 420); } await wait(380); }
+    if (ok()) tally(r.base, r.mul, true); if (ok() && r.base) mv($('.tally'), [{ scale: 1 }, { scale: 1.2 }, { scale: 1 }], 300); await wait(r.base ? 300 : 120);
   }
 SHOW.cascade = async r => {
   unfin(); quick = 1; const my = gen, ok = () => my === gen && $('.brd'), fs = t => { const e = $('.fs'); if (e) e.innerHTML = t; }; let sum = r.first?.m || 0; fs('');
   if (r.first) await casSpin(r.first); if (!ok() || !r.free) return;
-  quick = 1; const b = document.createElement('div'); b.className = 'bonus-in'; b.innerHTML = `<b>Бонус</b><span>${CAS.spins} бесплатных вращений</span>`; $('#stage').append(b); FX.win(2); await wait(1500); b.remove();
-  for (const [i, x] of r.free.entries()) { if (!ok()) return; fs(`Вращение ${i + 1} из ${CAS.spins}<b>${x2(dec(sum))}</b>`); await casSpin(x); sum += x.m; }
-  if (ok()) { fs(`Бонус закончен<b>${x2(dec(Math.min(CAS.top, sum)))}</b>`); await wait(500); }
+  quick = 1; const b = document.createElement('div'); b.className = 'bonus-in'; b.innerHTML = `<div class="bcard">${orb(25)}<small>Бонус</small><b>${CAS.spins}</b><span>бесплатных вращений</span></div>`; $('#stage').append(b); FX.win(2); fx.party(true); await wait(1900); b.remove(); if (!ok()) return;
+  const line = (n, m) => fs(`<span>Бесплатные вращения: <b>${n} из ${CAS.spins}</b></span><span>Выигрыш <b>${m ? won(m) : money(0)}</b></span>`); $('#stage').classList.add('free');
+  for (const [i, x] of r.free.entries()) { if (!ok()) return; line(i + 1, sum); await casSpin(x); sum = +(sum + x.m).toFixed(2); }
+  if (ok()) { line(CAS.spins, Math.min(CAS.top, sum)); await wait(500); $('#stage').classList.remove('free'); }
 };
 
 // ---------- Пульт Каскада ----------
@@ -333,7 +338,11 @@ document.addEventListener('click', e => {
   else if (busy) return;
   else if ('cante' in d) { opts.cascade = opts.cascade ? 0 : 1; casSync(); }
   else if (d.cstep) { const s = stepOf(+d.cstep > 0 ? bet : bet - 1), n = +d.cstep > 0 ? (Math.floor(bet / s) + 1) * s : (Math.ceil(bet / s) - 1) * s; bet = Math.min(bigBet(), Math.max(LIM.min, n || LIM.min)); $('#bet').value = bet; casSync(); }
-  else if ('cbuy' in d) startGame(2);
+  else if ('cbuy' in d) {
+    if (!betOk(bigBet())) return; const c = costOf('cascade', bet, 2);
+    $('#res').innerHTML = `<div class="buyb"><div class="sh"><h2>Купить бонус</h2><button class="rb" data-ok aria-label="Закрыть"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div><div class="bpic">${orb(25)}</div><dl><dt>Вы получите</dt><dd>${CAS.spins} бесплатных вращений</dd><dt>Ставка каждого</dt><dd>${money(bet)}</dd><dt>В среднем возвращается</dt><dd>${Math.round(RTP * 100)}%</dd></dl><button class="go" data-cbuyok>Купить за ${money(c)}</button></div>`; $('#res').showModal(); tgBack();
+  }
+  else if ('cbuyok' in d) { $('#res').close(); startGame(2); }
 }, true);
 $('#dlg').addEventListener('close', () => { autoN = 0; });
 

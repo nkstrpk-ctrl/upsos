@@ -5,7 +5,7 @@ const pop = (x, y, r, a = '#ff4b33', b = '#fff0e9') => `<g transform="translate(
 const BOMB = '<svg viewBox="0 0 40 40"><circle cx="18" cy="24" r="12" fill="#ff4b33"/><path d="M26 15l4-5q3-3 5 1" fill="none" stroke="#fff0e9" stroke-width="3" stroke-linecap="round"/><path d="M12 21q2-5 6-5" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round"/></svg>';
 const BOLT = '<path d="M34 0L8 44h20L16 84 58 32H36L48 0z" fill="#fff0e9"/>';
 const ALLG = {
-  upgrade: { t: 'Апгрейд', how: 'Поставьте свои подарки и выберите подарок дороже. Чем дороже цель, тем меньше зелёная зона. Стрелка остановилась в зоне: подарок ваш. Мимо: поставленные подарки уходят навсегда.', c: 'red', art: () => scene('upgrade') + img('diamondring', 'g1') + '<svg class="up" viewBox="0 0 60 60"><path d="M8 34l22-20 22 20M8 54l22-20 22 20" fill="none" stroke="#ffd98a" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/></svg>' },
+  upgrade: { t: 'Апгрейд', how: 'Поставьте свои подарки и выберите приз дороже. Чем дороже приз, тем меньше золотая зона. Стрелка остановилась в зоне: подарок ваш. Мимо: поставленные подарки уходят навсегда.', c: 'red', art: () => scene('upgrade') + img('diamondring', 'g1') + '<svg class="up" viewBox="0 0 60 60"><path d="M8 34l22-20 22 20M8 54l22-20 22 20" fill="none" stroke="#ffd98a" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/></svg>' },
   battle: { t: 'Кейсы PvP', pvp: 1, how: 'Двое открывают один и тот же кейс. Кому выпало дороже, тот забирает оба выигрыша.', c: 'split', art: () => scene('battle') + img('lightsword', 'g2') + img('lootbag', 'g3') + `<svg class="bolt" viewBox="0 0 66 84">${BOLT.replace('#fff0e9', '#ffd98a')}</svg>` },
   rocket: { how: 'Множитель растёт, пока ракета летит. Заберите выигрыш, пока её не сбил метеорит.' },
   claw: { how: 'Выберите приз, и лапа поедет за ним. Чем больше множитель, тем реже лапа удерживает приз.' },
@@ -156,16 +156,25 @@ const nothing = t => `<div class="empty" style="padding:28px 0"><h2>${t}</h2><p>
 function useLocal(g, b) { S.inv = S.inv.filter(x => !sel.includes(x.id)); if (g) S.inv.unshift({ g, b, id: -Date.now() }); save(); }
 const won1 = (g, b, title, text) => { $('#res').innerHTML = `<div class="big" style="${bd(b)}">${img(g)}</div><div class="pad"><h2>${title}</h2><p>${text}</p><button class="go" data-ok>Забрать</button></div>`; $('#res').showModal(); tgBack(); prize(); };
 // ---------- Апгрейд ----------
-const UPX = [2, 3, 5, 10], pct = p => (p * 100).toFixed(1).replace('.', ',').replace(',0', '') + '%';
+const UPX = [2, 4, 8], pct = p => (p * 100).toFixed(1).replace('.', ',').replace(',0', '') + '%';
 const upCan = v => inStock().filter(g => { const p = upChance(v, val(g)); return p <= UP.max && p >= UP.min; });
 // Цель, ближайшая к нужному множителю. Если рядом ничего нет (дальше четверти), кнопка закрыта
 const upNear = (v, can, k) => { const g = [...can].sort((a, b) => Math.abs(val(a) - v * k) - Math.abs(val(b) - v * k))[0]; return g && Math.abs(val(g) / v / k - 1) <= .25 ? g : null; };
-const upStage = (v, p) => {
-  const L = 2 * Math.PI * 98, mine = mineG().filter(x => sel.includes(idOf(x)));
-  return `<div class="uside mine">${mine.length ? `<div class="ustack n${Math.min(3, mine.length)}">${mine.slice(0, 3).map(x => img(x.g)).join('')}</div>` : '<i class="uq">?</i>'}<span>${v ? money(v) : 'Ставка'}</span>${mine.length > 1 ? `<small>${mine.length} шт.</small>` : ''}</div>
-  <div class="uwheel ${goal ? 'set' : ''}"><svg viewBox="0 0 240 240" aria-hidden="true">${Array.from({ length: 20 }, (_, i) => `<circle cx="120" cy="-8.500" r="3.600" class="ulamp" transform="rotate(${i * 18 + 9} 120 120)"/>`).join('')}<circle cx="120" cy="120" r="98" class="ub"/><circle cx="120" cy="120" r="98" class="uz" stroke-dasharray="${p * L} ${L}" transform="rotate(-90 120 120)"/>${Array.from({ length: 60 }, (_, i) => `<path d="M120 5v${i % 5 ? 5 : 10}" transform="rotate(${i * 6} 120 120)"/>`).join('')}</svg><div class="arm"><i></i></div><div class="ucore">${goal ? `<b>${pct(p)}</b><small>x${(val(goal) / v).toFixed(1).replace('.', ',')}</small>` : '<svg viewBox="0 0 60 60"><path d="M8 34l22-20 22 20M8 54l22-20 22 20"/></svg>'}</div></div>
-  <div class="uside goal">${goal ? img(goal) : '<i class="uq">?</i>'}<span>${goal ? money(val(goal)) : 'Цель'}</span></div>`;
-};
+// Зона шанса стоит внизу круга, посередине. Её доля круга ровно равна шансу, at от 0 до p попадает в неё
+const upAng = (p, at) => 180 - 180 * p + 360 * at, times = (v, g) => '×' + (val(g) / v).toFixed(1).replace('.0', '').replace('.', ',');
+let upFull = false; // показаны все призы списком
+const upStage = (v, p) => { const L = 2 * Math.PI * 100; return `${uiBar()}<div class="uwheel ${goal ? 'set' : ''}"><svg viewBox="0 0 240 240" aria-hidden="true"><circle cx="120" cy="120" r="118" class="uo"/>${Array.from({ length: 72 }, (_, i) => `<path d="M120 3v${i % 6 ? 3 : 6}" transform="rotate(${i * 5} 120 120)"/>`).join('')}<circle cx="120" cy="120" r="100" class="ub"/><circle cx="120" cy="120" r="100" class="uz" stroke-dasharray="${p * L} ${L}" transform="rotate(${upAng(p, 0) - 90} 120 120)"/></svg><div class="ucore">${goal ? img(goal) : '<svg viewBox="0 0 60 60"><path d="M8 34l22-20 22 20M8 54l22-20 22 20"/></svg>'}</div><div class="arm"><svg viewBox="0 0 28 40" aria-hidden="true"><path d="M14 2l12 34-12-7-12 7z"/></svg></div></div><p class="uch"><span>Шанс улучшения</span><b>${goal ? pct(p) : '0%'}</b></p>`; };
+const upCards = v => { const m = mineG().filter(x => sel.includes(idOf(x))); return `<div class="ucards"><div class="ucard mine"><small>${m.length > 1 ? `Ваши подарки: ${m.length}` : 'Ваш подарок'}</small>${m.length ? `<div class="ustack n${Math.min(3, m.length)}">${m.slice(0, 3).map(x => img(x.g)).join('')}</div><div><span>${m.length > 1 ? 'Вместе' : nm(m[0].g)}</span><b>${money(v)}</b></div>` : '<i class="uq">?</i><div><span>Подарок</span></div>'}</div><i class="uar" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i><div class="ucard want"><small>Хочу получить</small>${goal ? `${img(goal)}<div><span>${nm(goal)}</span><b>${money(val(goal))}</b></div>` : '<i class="uq">?</i><div><span>Приз</span></div>'}</div></div>`; };
+const upVal = v => goal ? ui.upStar ? money(val(goal)) : times(v, goal) : '—';
+const upGo = v => `<button class="go" data-up ${goal && !busy ? '' : 'disabled'}>${goal ? `Улучшить за ${money(v)}` : v ? 'Выберите приз' : 'Выберите подарок'}</button>`;
+// Меняется только приз: обновляем части экрана, а ползунок под пальцем не трогаем
+function upSync(slide) {
+  const v = sumSel(), can = upCan(v); stage(upStage(v, goal ? upChance(v, val(goal)) : 0)); $('.ucards').outerHTML = upCards(v); $('.ugo').innerHTML = upGo(v); $('.uval b').innerHTML = upVal(v);
+  document.querySelectorAll('[data-upx]').forEach(e => e.setAttribute('aria-pressed', upNear(v, can, +e.dataset.upx) === goal)); document.querySelectorAll('[data-goal]').forEach(e => e.setAttribute('aria-pressed', e.dataset.goal === goal));
+  const s = $('#uslide'); if (s) { if (!slide) s.value = can.indexOf(goal); s.style.setProperty('--f', (can.length > 1 ? can.indexOf(goal) / (can.length - 1) * 100 : 0) + '%'); s.setAttribute('aria-valuetext', `${nm(goal)}, ${times(v, goal)}`); } upShow(slide);
+}
+const upShow = quick => { const b = $('.ustrip:not(.full)'), e = b?.querySelector('[aria-pressed=true]'); if (e) b.scrollTo({ left: e.offsetLeft - (b.clientWidth - e.offsetWidth) / 2, behavior: quick || calm ? 'auto' : 'smooth' }); };
+document.addEventListener('input', e => { if (e.target.id === 'uslide' && !busy) { goal = upCan(sumSel())[+e.target.value] || goal; upSync(true); } });
 // Из выигрыша в кейсе: открыть апгрейд, где эти подарки уже поставлены
 function toUpgrade(names) {
   if (busy) return; $('#res').close(); openGame('upgrade'); if (G !== 'upgrade') return;
@@ -174,16 +183,17 @@ function toUpgrade(names) {
 const SPECIAL = {
   upgrade() {
     const mine = mineG();
-    if (!mine.length) { stage(upStage(0, 0)); $('#ctl').innerHTML = nothing('Пока нечего ставить') + `<p class="how">${ALLG.upgrade.how}</p>`; return; }
+    if (!mine.length) { sel = []; goal = null; stage(upStage(0, 0)); $('#ctl').innerHTML = upCards(0) + nothing('Пока нечего ставить') + `<p class="how">${ALLG.upgrade.how}</p>`; return; }
     sel = sel.filter(id => mine.some(x => idOf(x) === id));
-    const v = sumSel(), can = v ? upCan(v) : []; if (!can.includes(goal)) goal = null; const p = goal ? upChance(v, val(goal)) : 0;
+    const v = sumSel(), can = v ? upCan(v) : []; if (!can.includes(goal)) goal = v ? upNear(v, can, 2) || can[Math.floor(can.length / 2)] || null : null; const p = goal ? upChance(v, val(goal)) : 0;
     stage(upStage(v, p));
-    const near = UPX.map(k => upNear(v, can, k));
-    $('#ctl').innerHTML = `<button class="go" data-up ${goal && !busy ? '' : 'disabled'}>${goal ? `Улучшить за ${money(v)}` : v ? 'Выберите цель' : 'Выберите подарок'}</button>
-      ${goal ? `<p class="uinfo">Шанс ${pct(p)}. Если мимо, ${sel.length > 1 ? 'поставленные подарки пропадут' : 'поставленный подарок пропадёт'}.</p>` : ''}
-      <div class="upx">${UPX.map((k, i) => `<button data-upx="${k}" ${near[i] ? '' : 'disabled'} aria-pressed="${!!goal && near[i] === goal}">x${k}<small>${near[i] ? pct(upChance(v, val(near[i]))) : 'нет'}</small></button>`).join('')}</div>
-      ${bar(false)}<div class="uhead"><h3>Ваши подарки</h3><button data-upall>${sel.length ? 'Сбросить' : 'Выбрать все'}</button></div>${picker().replace('<h3>Ваши подарки</h3>', '')}
-      ${v ? `<div class="uhead"><h3>Что хотите получить</h3></div>${can.length ? `<div class="pickg goals">${can.map(g => { const q = upChance(v, val(g)); return `<button data-goal="${g}" aria-pressed="${g === goal}" class="${q >= .5 ? 'hi' : q >= .2 ? 'mid' : 'low'}">${img(g)}<em>${pct(q)}</em><span>${money(val(g))}</span></button>`; }).join('')}</div>` : '<p class="how">Для этой ставки сейчас нет подходящих целей. Измените набор подарков.</p>'}` : ''}<p class="how">${ALLG.upgrade.how}</p>`;
+    const near = UPX.map(k => upNear(v, can, k)), at = can.indexOf(goal), old = $('.uown')?.scrollLeft || 0;
+    const own = `<div class="uhead"><h3>Ваши подарки</h3><button data-upall>${sel.length ? 'Сбросить' : 'Выбрать все'}</button></div><div class="uown">${mine.map(x => `<button data-pick="${idOf(x)}" aria-pressed="${sel.includes(idOf(x))}">${img(x.g)}<span>${money(worth(x))}</span></button>`).join('')}</div>`;
+    const tools = can.length ? `<div class="utools"><button data-uprand aria-label="Случайный приз"><svg viewBox="0 0 24 24"><path d="M10 4l1.800 5.200L17 11l-5.200 1.800L10 18l-1.800-5.200L3 11l5.200-1.800zM18.500 3l.8 2.200 2.200.8-2.200.8-.8 2.200-.8-2.200-2.200-.8 2.200-.8z"/></svg></button>${UPX.map((k, i) => `<button data-upx="${k}" ${near[i] ? '' : 'disabled'} aria-pressed="${!!goal && near[i] === goal}">×${k}</button>`).join('')}<button class="uall" data-upfull aria-expanded="${upFull}">${upFull ? 'Свернуть' : 'Все'}<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+      <div class="uline"><button class="uval" data-upstar aria-label="Показать ${ui.upStar ? 'множитель' : 'цену'}"><b>${upVal(v)}</b><i>${ui.upStar ? '×' : '<svg class="ic"><use href="#star"/></svg>'}</i></button><input type="range" id="uslide" min="0" max="${can.length - 1}" value="${at}" aria-label="Приз" style="--f:${can.length > 1 ? at / (can.length - 1) * 100 : 0}%"></div>
+      <div class="ustrip ${upFull ? 'full' : ''}">${can.map(g => `<button data-goal="${g}" aria-pressed="${g === goal}" aria-label="${nm(g)}" class="${val(g) / v >= 4 ? 'ut' : val(g) / v >= 2 ? 'um' : ''}">${img(g)}<b>${ui.upStar ? money(val(g)) : times(v, g)}</b></button>`).join('')}</div>` : v ? '<p class="how">Для этой ставки сейчас нет подходящих призов. Измените набор подарков.</p>' : '';
+    $('#ctl').innerHTML = `${upCards(v)}${tools}${own}<div class="ugo">${upGo(v)}</div><p class="uinfo">Если мимо, ${sel.length > 1 ? 'поставленные подарки пропадут' : 'поставленный подарок пропадёт'}. ${ALLG.upgrade.how}</p>`;
+    $('.uown').scrollLeft = old; upShow(true);
   },
   merge() {
     if (mineG().length < 2) { stage(`<div class="pair">${img('jollychimp')}<b>+</b>${img('icecream')}</div>`); $('#ctl').innerHTML = nothing('Нужно хотя бы два подарка') + `<p class="how">${ALLG.merge.how}</p>`; return; }
@@ -196,21 +206,21 @@ const SPECIAL = {
 };
 function offline(k) { stage(`<div class="artbig gm s-${k}"><span class="art">${ALLG[k].art()}</span></div>`); $('#ctl').innerHTML = `<p class="how">${ALLG[k].how}</p><p class="how">Здесь играют с живыми соперниками, поэтому в демо-версии эта игра закрыта.</p>`; }
 async function doUpgrade() {
-  if (busy || !goal) return; const v = sumSel(), g = goal, my = gen, keep = sel.slice(); sound.wake(); busy = true; $('#dlg').scrollTop = 0; $('[data-up]').disabled = true; $('[data-up]').textContent = 'Стрелка крутится'; let r;
+  if (busy || !goal) return; const v = sumSel(), g = goal, my = gen, keep = sel.slice(); sound.wake(); busy = true; $('#dlg').scrollTop = 0; $('[data-up]').disabled = true; $('[data-up]').textContent = 'Стрелка крутится'; document.querySelectorAll('.utools button,#uslide,.uval').forEach(e => { e.disabled = true; }); let r;
   try { if (live) r = await call('upgrade', { ids: sel, g }); else { const p = upChance(v, val(g)), at = rnd(); r = { won: at < p, at, p, g, b: anyBd() }; useLocal(r.won ? g : null, r.b); } } catch (e) { busy = false; sel = keep; toast(e.message); SPECIAL.upgrade(); return; }
   if (my === gen) {
     // Исход уже известен: стрелка просто доезжает до выпавшего места
-    const w = $('.uwheel'), a = $('.uwheel .arm'), end = 360 * (ui.fast ? 2 : 6) + r.at * 360, long = ui.fast ? 1100 : 5200;
+    const w = $('.uwheel'), a = $('.uwheel .arm'), from = 180, end = 360 * (ui.fast ? 2 : 6) + upAng(r.p, r.at), long = ui.fast ? 1100 : 5200;
     if (!calm) await new Promise(ok => {
       w.classList.add('run'); const t0 = performance.now(); let tick = -1;
       const step = () => {
-        if (!a.isConnected) return ok(); const t = Math.min(1, (performance.now() - t0) / long), k = 1 - (1 - t) ** 4, deg = end * k, rad = deg * Math.PI / 180, [x, y] = fx.at(w), R = w.offsetWidth * .43;
-        a.style.rotate = deg + 'deg'; if (t < .97) fx.trail([x + Math.sin(rad) * R, y - Math.cos(rad) * R], ['#ffffff', '#5ff0c8', '#ffd98a']);
+        if (!a.isConnected) return ok(); const t = Math.min(1, (performance.now() - t0) / long), k = 1 - (1 - t) ** 4, deg = from + (end - from) * k, rad = deg * Math.PI / 180, [x, y] = fx.at(w), R = w.offsetWidth * .43;
+        a.style.rotate = deg + 'deg'; if (t < .97) fx.trail([x + Math.sin(rad) * R, y - Math.cos(rad) * R], ['#ffffff', '#f5cf5f', '#ffd98a']);
         const n = Math.floor(deg / 12); if (n !== tick) { tick = n; sound.tick(.3 + .5 * k); } t < 1 ? requestAnimationFrame(step) : ok();
       }; step();
     });
     a.style.rotate = end + 'deg'; w.classList.remove('run'); w.classList.add(r.won ? 'yes' : 'no');
-    if (r.won) { fx.ring(fx.at(w), 190, '#5ff0c8'); fx.party(true); sound.land(); } else { fx.shake(5); fx.smoke(fx.at(w), 14); $('.uside')?.classList.add('gone'); } await wait(r.won ? 900 : 500);
+    if (r.won) { fx.ring(fx.at(w), 190, '#f5cf5f'); fx.party(true); sound.land(); } else { fx.shake(5); fx.smoke(fx.at(w), 14); $('.ucard.mine')?.classList.add('gone'); } await wait(r.won ? 900 : 500);
   }
   busy = false; sel = []; goal = null; draw(); if (my !== gen) return;
   if (r.won) { won1(g, r.b, nm(g), `Апгрейд удался: из ${money(v)} в ${money(val(g))}`); SPECIAL.upgrade(); }
@@ -302,9 +312,12 @@ document.addEventListener('click', e => {
   else if (d.door) moveGame({ i: +d.door });
   else if (d.mv) moveGame({ [d.mv]: true });
   else if (d.pick) { const id = +d.pick, max = G === 'merge' ? 5 : 10; if (busy) return; sel.includes(id) ? sel = sel.filter(x => x !== id) : sel.length < max ? sel.push(id) : toast(`Можно выбрать до ${max} подарков`); keepScroll(SPECIAL[G]); }
-  else if (d.upx) { if (busy) return; const v = sumSel(), g = upNear(v, upCan(v), +d.upx); if (g) { goal = g; keepScroll(SPECIAL.upgrade); } }
+  else if (d.upx) { if (busy) return; const v = sumSel(), g = upNear(v, upCan(v), +d.upx); if (g) { goal = g; upSync(); } }
+  else if ('uprand' in d) { if (busy) return; const c = upCan(sumSel()).filter(g => g !== goal); if (c.length) { goal = c[Math.floor(rnd() * c.length)]; upSync(); } }
+  else if ('upfull' in d) { upFull = !upFull; keepScroll(SPECIAL.upgrade); }
+  else if ('upstar' in d) { if (busy) return; ui.upStar = !ui.upStar; saveUi(); keepScroll(SPECIAL.upgrade); }
   else if ('upall' in d) { if (busy) return; sel = sel.length ? [] : mineG().slice(0, 10).map(idOf); goal = null; keepScroll(SPECIAL.upgrade); }
-  else if (d.goal) { if (busy) return; goal = d.goal; keepScroll(SPECIAL.upgrade); $('#dlg').scrollTo({ top: 0, behavior: 'smooth' }); }
+  else if (d.goal) { if (busy) return; goal = d.goal; upSync(); }
   else if ('up' in d) doUpgrade(); else if ('merge' in d) doMerge();
   else if ('bnew' in d) chooseCase(); else if ('bback' in d) { choosing = false; $('#ctl').innerHTML = ''; }
   else if (d.bcase) { const c = ALL[+d.bcase]; battleDo('battle_new', { name: c.name, price: c.price }, c.price); }

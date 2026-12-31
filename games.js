@@ -32,16 +32,16 @@ const rocketCap = bet => Math.min(100, LIM.win / bet);
 const CLAW = [{ t: 'Конфета', m: 1.5 }, { t: 'Макарон', m: 2 }, { t: 'Пончик', m: 3 }, { t: 'Звезда', m: 5 }, { t: 'Мишка', m: 10 }, { t: 'Корона', m: 25 }], clawP = i => RTP / CLAW[i].m;
 // Пузырь: множитель после каждого вдоха. Шанс дойти до ступени k равен 0.8 / BUB[k]
 const BUB = [1, 1.1, 1.25, 1.45, 1.7, 2, 2.4, 3, 3.8, 5, 7, 10, 15, 25, 50, 100], bubP = k => (k > 1 ? BUB[k - 1] : RTP) / BUB[k];
-// Каскад: 8 одинаковых подарков в любых местах сгорают, сверху падают новые. Леденцы с числом умножают выигрыш вращения.
+// Каскад: 8 одинаковых подарков в любых местах сгорают, сверху падают новые. Кристаллы с числом умножают выигрыш вращения.
 // Обычное вращение возвращает 60%, бонус (8 бесплатных вращений, в среднем ×12) ещё 20%. С двойным шансом ставка ×1,25: (60 + 40) / 1,25 = 80%. Покупка бонуса стоит 15 ставок: 12 / 15 = 80%.
 const CAS = { cols: 6, rows: 5, need: 8, top: 100, spins: 8, p: 1 / 60, ante: 1.25, buy: 15,
-  sym: ['icecream', 'lolpop', 'springbasket', 'poolfloat', 'santahat', 'lovecandle', 'bunnymuffin', 'diamondring'], w: [18, 17, 15, 14, 12, 10, 8, 6],
+  sym: ['gingercookie', 'spyagaric', 'springbasket', 'bunnymuffin', 'witchhat-1', 'sakuraflower-1', 'heroichelmet', 'gemsignet'], w: [18, 17, 15, 14, 12, 10, 8, 6],
   pay: [[.15, .4, 1.5], [.2, .5, 2], [.25, .6, 2.5], [.3, .8, 3], [.4, 1, 4], [.6, 1.5, 8], [1, 3, 15], [2, 6, 40]], // за 8–9, 10–11, 12 и больше
   orb: .012, orbs: [{ m: 2, p: .5 }, { m: 3, p: .25 }, { m: 5, p: .15 }, { m: 10, p: .07 }, { m: 25, p: .03 }], free: .077 };
 const casPay = (s, n) => n < CAS.need ? 0 : CAS.pay[s][n > 11 ? 2 : n > 9 ? 1 : 0];
 function cascade(R, orb) {
   const { cols: C, rows: H, w: W } = CAS, sw = W.reduce((a, b) => a + b);
-  // 0…7 подарок, отрицательное число: леденец-множитель
+  // 0…7 подарок, отрицательное число: кристалл-множитель
   const one = () => { if (R() < orb) return -draw1(R, CAS.orbs).m; let r = R() * sw; for (let i = 0; i < W.length; i++) if ((r -= W[i]) < 0) return i; return W.length - 1; };
   let g = Array.from({ length: C * H }, one), base = 0; const grid = g, steps = [];
   for (;;) {
