@@ -91,7 +91,7 @@ let reserve = null;
 const sold = () => false;
 
 let tab = 'cases', toastT;
-const TABS = [['gifts', 'Подарки', '<path d="M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7c-6 0-5-5-2-4 1.500.5 2 4 2 4s.5-3.500 2-4c3-1 4 4-2 4"/>'], ['friends', 'Друзья', '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-5 3-7 7-7s7 2 7 7M16 4.500a4 4 0 0 1 0 7M18.500 14.500c2.300.8 3.500 3 3.500 6.500"/>'], ['cases', 'Главная', '<path d="M3.500 11.500L12 4l8.500 7.500V19a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2zM9.500 21v-6a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v6"/>'], ['fifty', '50 на 50', '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 8h6M12 13h7"/>'], ['games', 'Игры', '<rect x="2.500" y="7" width="19" height="12" rx="6"/><path d="M8 10.500v5M5.500 13h5M15.500 12h.01M18 14.500h.01"/>']];
+const TABS = [['gifts', 'Подарки', '<path d="M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7c-6 0-5-5-2-4 1.500.5 2 4 2 4s.5-3.500 2-4c3-1 4 4-2 4"/>'], ['friends', 'Друзья', '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-5 3-7 7-7s7 2 7 7M16 4.500a4 4 0 0 1 0 7M18.500 14.500c2.300.8 3.500 3 3.500 6.500"/>'], ['cases', 'Главная', '<path d="M3.500 11.500L12 4l8.500 7.500V19a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2zM9.500 21v-6a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v6"/>'], ['fifty', '70 на 30', '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 8h6M12 13h7"/>'], ['games', 'Игры', '<rect x="2.500" y="7" width="19" height="12" rx="6"/><path d="M8 10.500v5M5.500 13h5M15.500 12h.01M18 14.500h.01"/>']];
 
 function toast(t) { const e = $('#toast'); e.textContent = t; e.hidePopover?.(); e.showPopover?.(); e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2400); }
 // Баланс виден в двух местах: в шапке страницы и в шапке открытого кейса или игры
@@ -132,7 +132,7 @@ const VIEWS = {
     ${S.bonus ? `<p class="bonus">Ставка подарком: <b>${money(S.bonus)}.</b> Выберите любой кейс не дороже этой суммы.</p>` : ''}
     ${filterBar()}
     <div id="caselist">${caseList()}</div>${note()}`,
-  fifty: () => `<section><h2 style="font-size:26px;margin-top:20px">50 на 50</h2><p style="margin:0 0 16px;color:var(--dim)">Подарок выпадает всегда: с шансом 50% главный, он в полтора раза дороже кейса, иначе второй, он намного дешевле.</p><div class="grid">${FIFTY.map(card).join('')}</div></section>${note()}`,
+  fifty: () => `<section><h2 style="font-size:26px;margin-top:20px">70 на 30</h2><p style="margin:0 0 16px;color:var(--dim)">Подарок выпадает всегда: с шансом 30% дорогой, с шансом 70% дешёвый.</p><div class="grid">${FIFTY.map(card).join('')}</div></section>${note()}`,
   gifts: () => S.inv.length ? `<section><h2 style="font-size:26px;margin-top:20px">Мои подарки</h2><p style="margin:0 0 16px;color:var(--dim)">${S.inv.length} шт. на ${money(S.inv.reduce((a, x) => a + (x.v ?? val(x.g)), 0))}</p>${giftBar()}<div class="grid">${S.inv.map((x, i) => `<div class="inv"><div class="pic" style="${bd(x.b)}">${img(x.g)}</div><div class="t">${nm(x.g)}<small>${x.free ? 'Бесплатный кейс' : x.dep ? 'Ваш подарок' : x.g === TGB ? `Подарок Telegram за ${BEAR.worth} звёзд` : `Фон ${bdOf(x.b)[0]}`}</small>${x.free ? x.ready ? `<button data-stake="${i}" class="hot">Сыграть на него</button><small class="why">Вывести можно подарок, который на него выиграете</small>` : `<button data-tab="friends">Друзья: ${Math.min(S.friends, NEED)} из ${NEED}</button><small class="why">Откроется, когда ${NEED} друга пополнят баланс от ${friendStars} звёзд</small>` : x.held ? `<small class="why">Заявка на проверке. Подарок придёт, как только мы её подтвердим</small>` : x.status === 'out' ? `<small class="why">Ждёт передачи</small><button data-owner="${x.id}">Написать @${GIFTER}</button><small class="why">Заявка №${x.id}. Напишите, и подарок передадут</small>` : `<button data-sell="${i}">Продать за ${money(x.v ?? val(x.g))}</button><button data-out="${i}">${x.dep ? 'Забрать обратно' : 'Вывести'}</button>${x.fee ? `<small class="why">Комиссия Telegram ${money(x.fee)}</small>` : ''}`}</div></div>`).join('')}</div></section>${note()}`
     : `${giftBar()}<div class="empty"><i class="lolly"></i><h2>Подарков пока нет</h2><p>Здесь появятся выигранные и присланные подарки.</p><button class="go" data-tab="cases" style="max-width:280px;margin:16px auto;color:#fff">К кейсам</button></div>`,
   friends: () => { const wait = S.inv.filter(x => x.free && !x.ready).length; return `<section class="rules"><h2 style="font-size:26px;margin:20px 0 6px">Друзья</h2><p>Крутите кейс для друзей раз в два дня. В нём всегда подарок дороже $6. Чтобы открыть его, нужны два новых друга.</p>
@@ -145,7 +145,7 @@ const VIEWS = {
 };
 const links = () => `<p class="links"><a href="https://t.me/${CHANNEL}" target="_blank" rel="noopener">Новости</a><a href="https://t.me/${SUPPORT}" target="_blank" rel="noopener">Поддержка</a></p>`;
 // Возврат написан внизу каждого раздела: в «Инструкции» его больше нет, а знать его игрок должен до ставки
-const odds = () => `Азартная игра: из 100 звёзд в среднем возвращается ${Math.round(CASE_RTP * 100)} в кейсах${Object.entries(CASE_OWN).map(([n, r]) => ` (в кейсе «${n}» ${Math.round(r * 100)})`).join('')}, около 86 в «50 на 50» и ${Math.round(RTP * 100)} в играх (в Апгрейде за звёзды ${Math.round(UP_STARS * 100)}). Мишка считается за ${BEAR.worth}.`;
+const odds = () => `Азартная игра: из 100 звёзд в среднем возвращается ${Math.round(CASE_RTP * 100)} в кейсах${Object.entries(CASE_OWN).map(([n, r]) => ` (в кейсе «${n}» ${Math.round(r * 100)})`).join('')} и ${Math.round(RTP * 100)} в играх (в Апгрейде за звёзды ${Math.round(UP_STARS * 100)}). Мишка считается за ${BEAR.worth}.`;
 const note = () => links() + `<p class="note">18+. ${odds()} ${live ? 'Средние цены подарков на 28.12.2026. <button class="lnk" data-rules>Правила</button>' : 'Демо-версия: баланс игровой, платежей и вывода нет. Средние цены подарков на 28.12.2026.'}</p>`;
 // Строка сверху: настоящие выигрыши игроков, их присылает сервер. Пока их мало, крутятся подарки из кейсов с подписью «Можно выиграть».
 let wins = [], liveKey, liveRow = '', liveT = 60;
@@ -173,8 +173,9 @@ const tier = (c, g) => { const k = g.replace(/-\d+$/, ''); if (!(c ? c.gifts.som
 const cell = (c, g) => g === TGB ? `<div class="cell mishka">${img(g)}</div>` : g ? `<div class="cell ${tier(c, g)}">${img(g)}</div>` : lossCell(c);
 // Под лентой: что выпадает, от дорогого к дешёвому, цвет карточки по цене подарка. Ниже другие кейсы
 const ttl = t => `<h3 class="ttl"><i></i>${t}<i></i></h3>`;
-const bearCard = () => `<div class="pz z5">${img(TGB)}<b>Мишка</b><span>${money(BEAR.worth)}</span><small>Продажа за ${BEAR.sell}</small></div>`;
-const pzCard = (c, g) => { if (g === TGB) return bearCard(); const out = reserve?.out.includes(g); return `<div class="pz ${tier(c, g).replace('t', 'z')} ${out ? 'gone' : ''}">${img(g)}<b>${nm(g)}</b><span>${out ? 'Закончился' : money(val(g))}</span></div>`; };
+const chance = p => `<small>Шанс ${pct(p)}</small>`;
+const bearCard = p => `<div class="pz z5">${img(TGB)}<b>Мишка</b><span>${money(BEAR.worth)}</span>${p ? chance(p) : ''}</div>`;
+const pzCard = (c, g) => { const p = c ? c.gifts.find(x => x.g === g)?.p : 1 / FREE.length, out = reserve?.out.includes(g); return `<div class="pz ${tier(c, g).replace('t', 'z')} ${out ? 'gone' : ''}">${img(g)}<b>${nm(g)}</b><span>${out ? 'Закончился' : money(val(g))}</span>${p ? chance(p) : ''}</div>`; };
 const prizes = (c, list, extra = '') => `<div class="pzs ${c?.name === 'Чёрная карта' ? 'noir' : ''}">${[...list].sort((a, b) => val(b) - val(a)).map(g => pzCard(c, g)).join('')}${extra}</div>`;
 // Шесть кейсов: сначала та же тематика, потом ближайшие по цене
 const others = c => { const p = c?.price ?? 0, far = x => Math.abs(x.price - p) + (c && x.sec !== c.sec ? 1e6 : 0); return (c?.half ? FIFTY : CASES).filter(x => x !== c && !sold(x)).sort((a, b) => far(a) - far(b)).slice(0, 6); };
@@ -191,12 +192,12 @@ function rewide() {
 wideMq.addEventListener('change', rewide);
 addEventListener('resize', () => { if (!busy && $('#dlg > .reels') && !$('.reel.done')) idle(); });
 let multi = 1; // сколько кейсов открываем за раз
-// Лента: только то, что есть в этом кейсе, в разных расцветках: половина по настоящим шансам, половина для красоты.
-// Рядом с выигрышем всё строго по настоящим шансам, чтобы не казалось, что почти повезло. В «50 на 50» вся лента по настоящим шансам. Шанс написан под кнопкой.
+// Когда лента крутится, она целиком идёт по настоящим шансам кейса, меняются только расцветки. Шанс написан на карточке каждого подарка.
 const look = g => { const n = Math.floor(rnd() * ((LOOKS[g] || 0) + 1)); return n ? `${g}-${n}` : g; };
-const near = i => Math.abs(i - WIN) < 2;
-function strip(c, g, done) { return Array.from({ length: WIN + TAIL }, (_, i) => { if (i === WIN && done) return cell(c, g); if (!c.half && !near(i) && rnd() < .5) return cell(c, look(pick(c.gifts).g)); const x = roll(c); return cell(c, x && look(x)); }).join(''); }
-const honest = c => `<p class="shown">${c ? c.half ? `Подарок выпадает всегда: 50% ${nm(c.main)}, 50% ${nm(c.side[0])}.` : `Шанс на подарок ${pct(c.win)}, иначе ${bear(c) ? `мишка за ${BEAR.worth} звёзд` : `${back(c)} звёзд на баланс`}.` : 'Подарок выпадает всегда.'} Лента крутится для красоты, по ней нельзя судить о шансах.${c?.face ? ` ${EXTRA[c.face]} в этом кейсе нет.` : ''}</p>`;
+// До открытия лента стоит и просто показывает, что есть в кейсе, по кругу
+function strip(c, g, done) { if (!done) { const l = [...c.gifts.map(x => x.g), ...(c.half ? [] : [bear(c) ? TGB : null])], k = Math.floor(rnd() * l.length); return Array.from({ length: WIN + TAIL }, (_, i) => { const x = l[(i + k) % l.length]; return cell(c, x && look(x)); }).join(''); } return Array.from({ length: WIN + TAIL }, (_, i) => { if (i === WIN && done) return cell(c, g); const x = roll(c); return cell(c, x && look(x)); }).join(''); }
+// Подарок с обложки, которого в кейсе нет: об этом говорим сразу
+const honest = c => c?.face ? `<p class="shown">${EXTRA[c.face]} в этом кейсе нет.</p>` : '';
 // Ленты: одна на каждое открытие. Ячейка у стрелок крупнее, к краям они уменьшаются и тускнеют
 const reels = (rows, style = '') => `<div class="reels" style="--s:${SIZE[rows.length]}px;${style}"><i class="ptr"></i>${rows.map(h => `<div class="reel"><div class="strip">${h}</div></div>`).join('')}<i class="ptr low"></i></div>`;
 const reelStyle = c => `--ac:${ACCENT[kOf(c)]}`;
@@ -224,7 +225,7 @@ function openCase(i) {
    ${reels([strip(c)], reelStyle(c))}
    <div class="pad"><div class="cbar">${mulBar()}<button class="go" id="open"></button><button class="go duelgo" data-tobattle><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l10 10M20 4L10 14M6 12l6 6M18 12l-6 6M7 17l-3 3M17 17l3 3"/></svg>В батл</button>${uiBar()}</div>${honest(c)}
    ${ttl('Что может выпасть')}<p class="shown mid">Расцветка и фон могут отличаться от картинки.</p>
-   ${prizes(c, c.gifts.map(x => x.g), c.half ? '' : bear(c) ? bearCard() : `<div class="pz z0"><svg class="ic"><use href="#star"/></svg><b>Без подарка</b><span>${money(back(c))} на баланс</span></div>`)}
+   ${prizes(c, c.gifts.map(x => x.g), c.half ? '' : bear(c) ? bearCard(1 - c.win) : `<div class="pz z0"><svg class="ic"><use href="#star"/></svg><b>Без подарка</b><span>${money(back(c))} на баланс</span>${chance(1 - c.win)}</div>`)}
    ${more(c)}</div>`;
   if (!$('#dlg').open) $('#dlg').showModal(); tgBack();
   $('#dlg').scrollTop = 0; idle(); label(); settle('#dlg');

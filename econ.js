@@ -7,7 +7,7 @@ const RTP = 0.8, BACK = 0.01, START_RATE = 0.015, GRAM_USD = 0.708;
 const nm = g => g === TGB ? 'Мишка' : GIFTS[g][0];
 const rnd = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 const pick = a => a[Math.floor(rnd() * a.length)];
-// Мишка: обычный подарок Telegram за 50 звёзд. Он выпадает, когда не выпал подарок кейса. В «50 на 50» его нет.
+// Мишка: обычный подарок Telegram за 50 звёзд. Он выпадает, когда не выпал подарок кейса. В «70 на 30» его нет.
 // Игрок забирает его подарком или продаёт за 20 звёзд. id нужен, чтобы взять у Telegram официальную картинку.
 const TGB = 'tgbear', BEAR = { id: '5884084605446784134', worth: 50, sell: 20 };
 const known = g => g === TGB || Object.hasOwn(GIFTS, g);
@@ -15,6 +15,7 @@ const known = g => g === TGB || Object.hasOwn(GIFTS, g);
 const BEAR_FROM = 75, bear = c => !c.half && rtpOf(c) * c.price > BEAR.worth * 1.2;
 const back = c => bear(c) ? BEAR.worth : c.price > BEAR_FROM ? BEAR.sell : Math.max(1, Math.round(c.price * BACK));
 
+const HALF_P = .3; // шанс на дорогой подарок в «70 на 30»
 const HALF_COLORS = ['#e2761b', '#c9303e', '#2f6fd6', '#1a9a8c', '#6a4bd0', '#c79a12', '#e0528c'];
 // Цена округляется: до 5 звёзд у дешёвых, до 10 и 50 у дорогих
 const nice = p => { const s = p < 1000 ? 5 : p < 2000 ? 10 : 50; return Math.max(s, Math.round(p / s) * s); };
@@ -31,11 +32,11 @@ function game(rate) {
     return { name, price, color, win, gifts: gifts.map((g, i) => ({ g, p: win * w[i] / sw })).sort((a, b) => val(b.g) - val(a.g)), main: gifts[0], side: gifts.slice(1, 5) };
   };
   const CASES = SECTIONS.flatMap(([sec, colors, list]) => list.map(([n, p, g, show, face], i) => ({ ...build(n, p, g.split(' '), colors[i]), sec, show: show.split(' '), face })));
-  // 50/50: с равным шансом главный подарок или второй, намного дешевле. Кейс в 1,5 раза дешевле главного подарка, возвращается около 86%.
+  // 70 на 30: с шансом 30% главный подарок, с шансом 70% второй, намного дешевле. Цена такая, чтобы возвращалось столько же, сколько в остальных кейсах.
   const FIFTY = PAIRS.map(([g, small], i) => {
-    const price = Math.round(val(g) / 1.5);
-    if (!((val(g) + val(small)) / 2 < price * .9)) throw new Error(`50 на 50 «${nm(g)}»: второй подарок слишком дорогой, кейс отдаёт почти всё`);
-    return { name: nm(g), price, color: HALF_COLORS[i % 7], win: 1, gifts: [{ g, p: .5 }, { g: small, p: .5 }], main: g, side: [small], half: true };
+    const price = Math.round((HALF_P * val(g) + (1 - HALF_P) * val(small)) / CASE_RTP);
+    if (!(val(small) < price && price < val(g))) throw new Error(`70 на 30 «${nm(g)}»: цена кейса должна быть между ценами подарков`);
+    return { name: nm(g), price, color: HALF_COLORS[i % 7], win: 1, gifts: [{ g, p: HALF_P }, { g: small, p: 1 - HALF_P }], main: g, side: [small], half: true };
   });
   const ALL = [...CASES, ...FIFTY];
   return { rate, val, cost, low, CASES, FIFTY, ALL, CHEAPEST: Math.min(...ALL.map(c => c.price)) };
