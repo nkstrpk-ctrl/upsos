@@ -276,3 +276,7 @@ dialog:focus{outline:0}dialog,.dh{background:#0b080d}#res{background:linear-grad
 .tile>b,.gm.cz>b{font-family:Onest,sans-serif}
 .fin b{font-family:Onest,sans-serif;font-weight:900}@media(max-width:379px){.fs{font-size:12px}}.fs span{white-space:nowrap}
 .buyb dl{align-items:center;text-align:left}.buyb dd{text-align:right;display:flex;gap:4px;align-items:center;justify-content:flex-end}
+/* Кнопки в играх в том же мягком тоне, что «Открыть за» */
+#dlg>#ctl .go:not(.white,.alt,[data-up]),.buyb .go{background:linear-gradient(#d56c5a,#bb5144);color:#fff;border-radius:18px;box-shadow:inset 0 1px 0 #ffffff2e,0 8px 20px #0006;text-shadow:0 1px 2px #5a1a1059}
+#dlg>#ctl .go:not(.white,.alt,[data-up]):active,.buyb .go:active{background:linear-gradient(#c66352,#ad493d);translate:none}
+#dlg>#ctl .go.white{border-radius:18px;box-shadow:0 8px 20px #0006}#dlg>#ctl .go.white:disabled{background:#2b2526;color:#b9adb0;text-shadow:none;opacity:1;box-shadow:none}
