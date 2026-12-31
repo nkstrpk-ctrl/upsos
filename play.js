@@ -15,7 +15,8 @@ const ALLG = {
   cascade: { how: 'Соберите 8 одинаковых подарков в любых местах. Они сгорают, сверху падают новые, и всё считается заново.' },
   flight: { how: 'Птица собирает бонусы по дороге. Долетит до леденца: ставка умножается. Промахнётся: ставка сгорает.', c: 'cream', art: () => scene('flight') + img('rarebird', 'g1') },
   mines: { how: 'Открывайте ячейки. Каждая конфета увеличивает выигрыш, мина сжигает ставку. Забрать можно в любой момент.', c: 'red', art: () => scene('mines') + BOMB.replace('<svg', '<svg class="g7"') + img('lolpop', 'g8') },
-  plinko: { how: 'Леденец падает по гвоздикам. Чем дальше от середины, тем больше множитель.', c: 'dark', art: () => scene('plinko') + `<svg class="full" viewBox="0 0 120 120">${[1, 2, 3, 4, 5, 6].flatMap(r => Array.from({ length: r + 1 }, (_, i) => `<circle cx="${60 + (i - r / 2) * 15}" cy="${12 + r * 14}" r="2.600" fill="#fff"/>`)).join('')}${pop(67, 47, 9)}</svg>` },
+  lines: { how: 'Соберите три или четыре одинаковых подарка подряд слева направо. Леденец UPSOS заменяет любой подарок и удваивает линию. В среднем возвращается 97%.' },
+  plinko: { how: 'Леденец падает по гвоздикам. Чем дальше от середины, тем больше множитель. В среднем возвращается 97%.', c: 'dark', art: () => scene('plinko') + `<svg class="full" viewBox="0 0 120 120">${[1, 2, 3, 4, 5, 6].flatMap(r => Array.from({ length: r + 1 }, (_, i) => `<circle cx="${60 + (i - r / 2) * 15}" cy="${12 + r * 14}" r="2.600" fill="#fff"/>`)).join('')}${pop(67, 47, 9)}</svg>` },
   storm: { how: 'Молния бьёт в одну из конфет. Какая конфета, такой и множитель.', c: 'dark', art: () => scene('storm') + img('crystalball', 'g5') },
   road: { how: 'Переводите мишку через дорогу. Каждая полоса увеличивает выигрыш, машина сжигает ставку.', c: 'cream', art: () => scene('road') + img('toybear', 'g1') },
   blackjack: { how: 'Наберите больше дилера, но не больше 21. Дилер останавливается на 17.', c: 'dark', art: () => scene('blackjack') + `<div class="fan">${cardUI(39)}${cardUI(12)}</div>` },
@@ -24,14 +25,14 @@ const ALLG = {
 };
 for (const k in ALLG) ALLG[k].t ||= GAMES[k].t;
 // Какие игры сейчас в меню. Вернуть игру: дописать её имя сюда, остальное на месте
-const ONGAMES = ['upgrade', 'rocket', 'claw', 'bubble', 'cascade', 'show', 'loto'];
+const ONGAMES = ['upgrade', 'plinko', 'lines', 'rocket', 'claw', 'bubble', 'cascade', 'show', 'loto'];
 // data-on заполняет paintOnline: сколько людей сейчас играет
 const gameCard = k => { const g = ALLG[k]; return `<button class="gm" data-game="${k}" ><span class="lay flat" aria-hidden="true">${img(`cov/${k}-c`)}</span><span class="on" data-on="${k}" hidden></span>${g.pvp ? '<em>PvP</em>' : ''}<b>${g.t}</b></button>`; };
 VIEWS.games = () => lazy(`<section><h2 style="font-size:26px;margin-top:20px">Игры<small data-all></small></h2><div class="games">${ONGAMES.map(gameCard).join('')}</div></section>${note()}`);
 const prize = big => { prizeFx.on($('#res .big')); prizeFx.party(big); };
 
 // ---------- Общее ----------
-let G = null, bet = 50, opts = { show: [0, 3, 4], loto: [], claw: 1, cascade: 0, mines: 0, plinko: 0, road: 1, house: 1 }, auto = '', round = null, gen = 0;
+let G = null, bet = 50, opts = { show: [0, 3, 4], loto: [], claw: 1, cascade: 0, mines: 0, road: 1, house: 1 }, auto = '', round = null, gen = 0;
 const stage = h => { $('#stage').innerHTML = h; }, showBal = bal;
 const head = t => `${topBar()}<div class="dh"><button class="rb" data-close aria-label="Назад"><svg viewBox="0 0 20 20"><path d="M12.500 4L6.500 10l6 6"/></svg></button><h2>${t}</h2></div>`;
 async function gStart(k, o) {
@@ -46,6 +47,7 @@ async function gMove(k, a) {
 const openRound = k => live ? S.rounds?.find(r => r.k === k) || null : (() => { let st = S.demo?.[k]; if (!st || st.done) return null; if (k === 'rocket') { const s = fly(st, Date.now()); if (s.done) { S.star += s.win; S.demo[k] = s; save(); return null; } } return view(st, Date.now()); })();
 function openGame(k) {
   if (live && !S.accepted) return openRules();
+  if (PKV.g || pkInAir()) pkLeave();
   G = k; cur = null; gen++; round = null; sel = []; goal = null;
   $('#dlg').innerHTML = `${head(ALLG[k].t)}<div class="scene s-${k}" id="scene">${scene(k)}<div class="stage ${k}" id="stage"></div></div><div class="pad" id="ctl"></div>`;
   if (!$('#dlg').open) $('#dlg').showModal(); tgBack(); $('#dlg').scrollTop = 0; fx.on($('#scene'), k); dealt = 0; settle('#dlg');
@@ -56,12 +58,12 @@ const ladderNow = r => LADDER[r.k] && { n: { mines: r.open, house: r.picks }[r.k
 function betBox(max) { return `<div class="bet"><button data-bet="half" aria-label="Вдвое меньше">½</button><label><svg class="ic"><use href="#star"/></svg><input id="bet" inputmode="numeric" autocomplete="off" aria-label="Ставка" value="${bet}"></label><button data-bet="dbl" aria-label="Вдвое больше">×2</button><button data-bet="max" data-max="${max}">Макс</button></div>`; }
 const betOk = max => Number.isInteger(bet) && bet >= LIM.min && bet <= max;
 function goLabel() {
-  if (G === 'cascade') return casSync(); const b = $('#gg'); if (!b) return; const max = G === 'arena' ? LIM.max : maxBet(G);
+  if (G === 'cascade') return casSync(); if (G === 'plinko') return pkLabel(); const b = $('#gg'); if (!b) return; const max = G === 'arena' ? LIM.max : maxBet(G);
   const lack = G === 'loto' && !opts.loto.length ? 'Выберите подарки' : G === 'show' && !opts.show.length ? 'Выберите поле' : '';
   b.disabled = busy || !betOk(max) || !!lack; b.innerHTML = lack ? lack : !betOk(max) ? `Ставка от ${LIM.min} до ${max}` : `${G === 'arena' ? 'Поставить' : 'Играть за'} ${money(bet)}`;
 }
 function controls() {
-  const k = G, r = round, how = `<p class="how">${ALLG[k].how}</p>`; if (!GAMES[k]) return; if (k === 'cascade') return casCtl();
+  const k = G, r = round, how = `<p class="how">${ALLG[k].how}</p>${k === 'lines' ? lnInfo() : ''}`; if (!GAMES[k]) return; if (k === 'cascade') return casCtl(); if (k === 'plinko') return pkCtl();
   if (r && !r.done) {
     if (k === 'rocket') { $('#ctl').innerHTML = `<button class="go" data-mv="cash" id="take">Забрать</button>${how}`; return; }
     if (k === 'blackjack') { $('#ctl').innerHTML = `<div class="row two"><button class="go" data-mv="hit" ${busy ? 'disabled' : ''}>Ещё карту</button><button class="go white" data-mv="stand" ${busy ? 'disabled' : ''}>Хватит</button></div>${how}`; return; }
@@ -73,7 +75,7 @@ function controls() {
   $('#ctl').innerHTML = `${k === 'claw' ? toyRow() : k === 'show' ? spotRow() : k === 'loto' ? luckRow() : g.opts ? `<div class="modes">${g.opts.map((o, i) => `<button data-opt="${i}" aria-pressed="${opts[k] === i}">${o.t}</button>`).join('')}</div>` : ''}${betBox(maxBet(k))}${k === 'rocket' ? `<label class="own">Забрать автоматически на<input id="auto" inputmode="decimal" autocomplete="off" placeholder="нет" value="${auto}"></label>` : ''}<button class="go" id="gg"></button>${how}`; goLabel();
 }
 async function startGame(mode) {
-  const k = G; if (busy) return; if (live && !S.accepted) return openRules(); let o = mode ?? opts[k]; if (S.star < costOf(k, bet, o)) return openPay();
+  const k = G; if (k === 'plinko') return pkThrow(); if (busy) return; if (live && !S.accepted) return openRules(); let o = mode ?? opts[k]; if (S.star < costOf(k, bet, o)) return openPay();
   if (k === 'rocket') { o = auto.trim() ? cents(Number(auto.replace(',', '.'))) : undefined; if (o !== undefined && !(o >= 1.01 && o <= rocketCap(bet))) return toast(`Автовывод от 1,01 до ${rocketCap(bet)}`); }
   busy = true; goLabel(); const my = gen; let r;
   try { r = await gStart(k, o); } catch (e) { busy = false; goLabel(); toast(e.message); return; }
@@ -90,7 +92,7 @@ async function moveGame(a) {
 }
 // Итог раунда поверх сцены
 function finish(r) {
-  controls(); if (!r.done) return; showBal(S.star); chrome();
+  controls(); if (!r.done) return; showBal(S.star); chrome(); if (r.k === 'lines') { lnFin(r); if (r.win > r.cost && tgHas('6.1')) TG.HapticFeedback?.notificationOccurred('success'); return; }
   const e = document.createElement('div'); e.className = 'fin ' + (r.win > r.cost ? 'win' : ''); e.innerHTML = r.win ? `<b>${money(r.win)}</b><span>${r.win === r.cost ? 'Ставка вернулась' : x2(r.m)}</span>` : '<b>Мимо</b><span>Ставка сгорела</span>'; $('#stage').append(e);
   if (ONGAMES.includes(r.k)) { if (r.win > r.cost) fx.party(r.win >= r.cost * 3); gameEnd(r); }
   else if (r.win > r.bet) { fx.party(r.win >= r.bet * 3); sound.land(); } else if (!r.win && r.k !== 'mines' && r.k !== 'road') { fx.shake(5); fx.smoke(fx.at($('#stage')), 8); }
@@ -108,12 +110,11 @@ const STAGE = {
     const o = r ? r.opt : opts.house, p = r?.picks || [], d = HOUSE[o].d, lost = r?.done && !r.win, n = r?.done ? p.length - 1 : p.length;
     stage(`<div class="floors">${Array.from({ length: FLOORS }, (_, i) => `<span class="${i < p.length && !(lost && i === p.length - 1) ? 'on' : ''} ${i === n ? 'now' : ''}">${x2(houseM(o, i + 1))}</span>`).join('')}</div><div class="doors">${Array.from({ length: d }, (_, i) => { const open = r?.done && r.traps, trap = open && r.traps[Math.max(0, n)] === i; return `<button data-door="${i}" class="${open ? 'open' : ''}" ${!r || r.done ? 'disabled' : ''} aria-label="Дверь ${i + 1}">${open ? trap ? img('mythmask') : p[n] === i ? img('lolpop') : '' : '<i></i>'}</button>`; }).join('')}</div>`);  const f = $('.floors'), c = $('.floors .now'); if (c) f.scrollLeft = c.offsetLeft - f.clientWidth / 2 + 30; },
   blackjack(r) { if (!r) return stage(`<div class="table"><div class="cards">${cardUI(12)}<span class="card back2"></span></div><div class="cards">${cardUI(39)}${cardUI(24)}</div></div>`); stage(`<div class="table"><small>Дилер ${r.done ? hand(r.him) : ''}</small><div class="cards">${r.him.map(cardUI).join('')}${r.done ? '' : '<span class="card back2"></span>'}</div><small>Вы ${hand(r.me)}</small><div class="cards">${r.me.map(cardUI).join('')}</div></div>`); const c = [...document.querySelectorAll('.table .card')], n = c.length; if (!calm && n !== dealt) { const [h, m] = document.querySelectorAll('.table .cards'); const fresh = !dealt || n < dealt ? c : [h.lastElementChild, m.lastElementChild].slice(r.done ? 0 : 1, r.done ? 1 : 2); fresh.forEach((e, i) => e?.animate([{ transform: 'translate(150px,-170px) rotate(40deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, delay: i * 110, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' })); } dealt = n; },
-  plinko() { const m = PLINKO[opts.plinko].m; stage(`<svg viewBox="0 0 320 306">${Array.from({ length: 10 }, (_, r) => Array.from({ length: r + 1 }, (_, i) => `<circle cx="${plX(r, i)}" cy="${plY(r)}" r="3.500" fill="#fff0e9"/>`).join('')).join('')}${m.map((x, i) => `<g data-slot="${i}"><rect x="${plX(10, i) - 12.500}" y="270" width="25" height="28" rx="7" fill="${x >= 5 ? '#ff4b33' : x >= 2 ? '#ffb21c' : x >= 1 ? '#fff0e9' : '#4d3a78'}"/><text x="${plX(10, i)}" y="288" text-anchor="middle" font-size="10" font-weight="700" fill="${x >= 1 && x < 5 ? '#000' : '#fff'}">${String(x).replace('.', ',')}</text></g>`).join('')}<g id="ball">${pop(0, 0, 9)}</g></svg>`); $('#ball').style.transform = 'translate(160px,14px)'; },
   storm() { stage(`<div class="ring">${RING.map((j, i) => { const a = i / 7 * 2 * Math.PI - Math.PI / 2; return `<span data-p="${j}" style="left:${50 + 37 * Math.cos(a)}%;top:${50 + 37 * Math.sin(a)}%" class="${STORM[j].m >= 5 ? 'big' : STORM[j].m ? '' : 'zero'}">${x2(STORM[j].m)}</span>`; }).join('')}<svg viewBox="0 0 66 84">${BOLT}</svg></div>`); },
   flight() { stage(`<strong class="mult">×1</strong><div class="isle"></div>${img('rarebird', 'bird')}<div class="wave"></div>`); },
 };
 // Это заполняет sweet.js: сцены Ракеты, Крана, Пузыря и Каскада
-let place = () => {}, casCtl, casSync, casNext, toyRow, spotRow, luckRow, gameEnd = () => {};
+let place = () => {}, casCtl, casSync, casNext, toyRow, spotRow, luckRow, lnInfo, lnFin, gameEnd = () => {};
 let dealt = 0; // сколько карт уже на столе: анимируются только новые
 const SHOW = {
   async mines(r, prev, a) {
@@ -121,10 +122,6 @@ const SHOW = {
     const c = document.querySelector(`[data-cell="${a.i}"]`), p = fx.at(c);
     if (r.done && !r.win) { fx.flash('#ff4b33'); fx.boom(p); return wait(650); }
     fx.sparks(p, 20); fx.ring(p, 46); if (!calm) c?.animate([{ transform: 'rotateY(90deg) scale(.8)' }, { transform: 'rotateY(0) scale(1.12)' }, { transform: 'none' }], { duration: 300, easing: 'ease-out' }); await wait(180);
-  },
-  async plinko(r) {
-    STAGE.plinko(); const b = $('#ball'); let k = 0; const at = (x, y) => ({ transform: `translate(${x}px,${y}px)` }), f = [at(160, 14)]; r.path.forEach((d, i) => { f.push(at(plX(i, k), plY(i) - 12)); k += d; }); f.push(at(plX(10, k), 284));
-    if (!calm) { const a = b.animate(f, { duration: 2300, easing: 'linear' }); let fly = true; const tail = () => { if (!fly || !b.isConnected) return; fx.trail(fx.at(b), ['#ff4b33', '#ff9d8c']); requestAnimationFrame(tail); }; tail(); await a.finished.catch(() => {}); fly = false; } b.style.transform = f.at(-1).transform; const slot = document.querySelector(`[data-slot="${k}"]`); slot?.classList.add('hit'); fx.sparks(fx.at(slot), 26); fx.ring(fx.at(slot), 60); await wait(250);
   },
   async storm(r) { STAGE.storm(); const el = [...document.querySelectorAll('.ring span')], goal = el.find(e => STORM[e.dataset.p].m === r.m), n = 14 + el.indexOf(goal); for (let i = calm ? n : 0; i <= n; i++) { el.forEach((e, j) => e.classList.toggle('lit', j === i % 7)); await wait(60 + i * i * .55); } fx.bolt(fx.at($('.ring svg')), fx.at(goal)); fx.sparks(fx.at(goal), 30, ['#cfe0ff', '#ffb21c']); fx.ring(fx.at(goal), 90, '#cfe0ff'); goal.classList.add('hit'); await wait(450); },
   async flight(r) {
@@ -149,7 +146,7 @@ async function launch() {
 
 // ---------- Апгрейд и слияние ----------
 let sel = [], goal = null, spinTo = 0;
-const mineG = () => S.inv.filter(x => !x.free && x.g !== TGB && x.status !== 'out'), worth = x => x.v ?? val(x.g), idOf = x => x.id ?? (x.id = -Math.floor(rnd() * 1e9)), sumSel = () => mineG().filter(x => sel.includes(idOf(x))).reduce((a, x) => a + worth(x), 0);
+const mineG = () => S.inv.filter(x => !x.free && x.status !== 'out'), worth = x => x.v ?? val(x.g), idOf = x => x.id ?? (x.id = -Math.floor(rnd() * 1e9)), sumSel = () => mineG().filter(x => sel.includes(idOf(x))).reduce((a, x) => a + worth(x), 0);
 const inStock = () => Object.keys(GIFTS).filter(g => !reserve?.out.includes(g)).sort((a, b) => val(a) - val(b));
 const picker = () => `<h3>Ваши подарки</h3><div class="pickg">${mineG().map(x => `<button data-pick="${idOf(x)}" aria-pressed="${sel.includes(idOf(x))}" style="${bd(x.b)}">${img(x.g)}<span>${money(worth(x))}</span></button>`).join('')}</div>`;
 const nothing = t => `<div class="empty" style="padding:28px 0"><h2>${t}</h2><p>Выиграйте подарок в кейсах или пришлите свой.</p><button class="go" data-goto="cases">К кейсам</button><div class="row"><button class="go alt" data-goto="gifts">Прислать подарок</button></div></div>`;

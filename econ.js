@@ -8,12 +8,12 @@ const nm = g => g === TGB ? 'Мишка' : GIFTS[g][0];
 const rnd = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 const pick = a => a[Math.floor(rnd() * a.length)];
 // Мишка: обычный подарок Telegram за 50 звёзд. Он выпадает, когда не выпал подарок кейса. В «Это или это» его нет.
-// Игрок забирает его подарком или продаёт за 20 звёзд. id нужен, чтобы взять у Telegram официальную картинку.
-const TGB = 'tgbear', BEAR = { id: '5884084605446784134', worth: 50, sell: 20 };
+// Игрок забирает его подарком, продаёт за 50 звёзд или ставит в апгрейд. id нужен, чтобы взять у Telegram официальную картинку.
+const TGB = 'tgbear', BEAR = { id: '5884084605446784134', worth: 50, sell: 50 }, LOSS = 20; // LOSS: сколько звёзд приходит вместо мишки там, где его нет
 const known = g => g === TGB || Object.hasOwn(GIFTS, g);
 // В кейсе, где весь возврат меньше цены мишки, его дать нельзя: там на баланс приходит 20 звёзд, а в самых дешёвых 1% цены.
 const BEAR_FROM = 75, bear = c => !c.half && rtpOf(c) * c.price > BEAR.worth * 1.2;
-const back = c => bear(c) ? BEAR.worth : c.price > BEAR_FROM ? BEAR.sell : Math.max(1, Math.round(c.price * BACK));
+const back = c => bear(c) ? BEAR.worth : c.price > BEAR_FROM ? LOSS : Math.max(1, Math.round(c.price * BACK));
 
 const HALF_P = .3; // шанс на дорогой подарок в «Это или это»
 const HALF_COLORS = ['#e2761b', '#c9303e', '#2f6fd6', '#1a9a8c', '#6a4bd0', '#c79a12', '#e0528c'];

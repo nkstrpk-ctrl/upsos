@@ -1,7 +1,7 @@
 // Язык и валюта на экране. Ставки, платежи и расчёты всегда в звёздах, здесь меняется только вид.
 // Английский: тексты в коде остаются русскими, а перед показом куски из словаря EN (en.js) заменяются переводом.
 const RU = /[А-Яа-яЁё]/, ATTR = ['aria-label', 'placeholder'];
-const enRe = new RegExp('(?<![А-Яа-яЁё])(?:' + Object.keys(EN).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![А-Яа-яЁё])', 'g'), enMemo = new Map();
+const enRe = new RegExp(Object.keys(EN).sort((a, b) => b.length - a.length).map(k => (RU.test(k[0]) ? '(?<![А-Яа-яЁё])' : '') + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + (RU.test(k.at(-1)) ? '(?![А-Яа-яЁё])' : '')).join('|'), 'g'), enMemo = new Map();
 function tr(t) {
   if (ui.lang !== 'en' || !t) return t;
   if (!RU.test(t)) return t.replace(/(\d),(\d{1,4})(?![\d,])/g, '$1.$2');

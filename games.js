@@ -1,5 +1,5 @@
 // Правила мини-игр. Файл одинаковый в приложении и на сервере (npm run sync). На сервере исход выбирается до того, как игрок его увидит.
-// В каждой игре в среднем возвращается 80% ставок (RTP), в какой бы момент игрок ни остановился.
+// В каждой игре в среднем возвращается 80% ставок (RTP), в какой бы момент игрок ни остановился. Исключение: «Линии» и Plinko возвращают 97% (NEW_RTP).
 const LIM = { min: 10, max: 1000, win: 20000 }; // ставка от и до, предел выигрыша за раунд, в звёздах
 const cents = m => Math.floor(m * 100 + 1e-7) / 100;
 const winOf = (bet, m) => Math.round(bet * m);
@@ -12,8 +12,6 @@ const ROAD = [{ t: 'Тихая', p: .9 }, { t: 'Обычная', p: .8 }, { t: '
 const roadM = (lvl, k) => cents(RTP / ROAD[lvl].p ** k);
 const HOUSE = [{ t: '4 двери', d: 4 }, { t: '3 двери', d: 3 }, { t: '2 двери', d: 2 }], FLOORS = 8;
 const houseM = (lvl, k) => cents(RTP * (HOUSE[lvl].d / (HOUSE[lvl].d - 1)) ** k);
-// Plinko: 10 рядов, у каждой лунки шанс C(10, k) / 1024
-const PLINKO = [{ t: 'Спокойно', m: [5, 2.4, 1.3, .9, .7, .52, .7, .9, 1.3, 2.4, 5] }, { t: 'Рискованно', m: [40, 7, 2, .8, .4, .23, .4, .8, 2, 7, 40] }];
 const STORM = [{ m: 100, p: .0005 }, { m: 20, p: .005 }, { m: 5, p: .03 }, { m: 2, p: .1 }, { m: 1, p: .2 }, { m: .5, p: .2 }, { m: 0, p: .4645 }];
 // Рейс: пять событий меняют множитель, потом посадка или промах. Шанс посадки = 80% / средний множитель.
 const SKY = [{ t: '+0.5', a: 1, b: .5, p: .3 }, { t: '+1', a: 1, b: 1, p: .1 }, { t: '×2', a: 2, b: 0, p: .12 }, { t: '÷2', a: .5, b: 0, p: .3 }, { t: '', a: 1, b: 0, p: .18 }], LEGS = 5;
@@ -64,7 +62,7 @@ const isSet = (a, n, max) => Array.isArray(a) && a.length > 0 && a.length <= max
 const costOf = (k, bet, opt) => k !== 'cascade' ? bet : opt === 1 ? Math.ceil(bet * CAS.ante) : opt === 2 ? bet * CAS.buy : bet;
 
 const GAMES = {
-  rocket: { t: 'Ракета' }, flight: { t: 'Рейс', top: 32 }, mines: { t: 'Мины', opts: MINES.map(n => ({ t: `${n} мин` + (n === 3 ? 'ы' : '') })) }, plinko: { t: 'Plinko', opts: PLINKO, top: 40 },
+  rocket: { t: 'Ракета' }, flight: { t: 'Рейс', top: 32 }, mines: { t: 'Мины', opts: MINES.map(n => ({ t: `${n} мин` + (n === 3 ? 'ы' : '') })) }, plinko: { t: 'Plinko' }, lines: { t: 'Линии', top: 100 },
   claw: { t: 'Кран', opts: CLAW, top: 25 }, bubble: { t: 'Пузырь' }, cascade: { t: 'Каскад', opts: [{ t: 'Обычный' }, { t: 'Двойной шанс' }, { t: 'Бонус' }], top: CAS.top },
   show: { t: 'Шоу', top: 32 }, loto: { t: 'Автомат', top: 100 },
   storm: { t: 'Шторм', top: 100 }, road: { t: 'Дорога', opts: ROAD }, house: { t: 'Особняк', opts: HOUSE }, blackjack: { t: 'Блэкджек' },
@@ -82,6 +80,7 @@ const LADDER = {
 };
 function begin(k, bet, opt, R, now) {
   const g = Object.hasOwn(GAMES, k) ? GAMES[k] : no('Такой игры нет');
+  if (k === 'plinko') return pkStart(bet, opt, R);
   if (!Number.isInteger(bet) || bet < LIM.min || bet > maxBet(k)) no(`Ставка от ${LIM.min} до ${maxBet(k)} звёзд`);
   if (g.opts ? !(Number.isInteger(opt) && g.opts[opt]) : !['rocket', 'show', 'loto'].includes(k) && opt != null) no('Выберите режим игры');
   const st = { k, bet, cost: costOf(k, bet, opt), opt: opt ?? null, done: false, win: 0 };
@@ -106,7 +105,7 @@ function begin(k, bet, opt, R, now) {
   if (k === 'mines') { const a = [...Array(CELLS).keys()]; for (let i = CELLS - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } st.bombs = a.slice(0, MINES[opt]); st.open = []; }
   if (k === 'road') { st.at = 0; st.hit = 1; while (st.hit <= LANES && R() < ROAD[opt].p) st.hit++; }
   if (k === 'house') { st.traps = Array.from({ length: FLOORS }, () => Math.floor(R() * HOUSE[opt].d)); st.picks = []; }
-  if (k === 'plinko') { st.path = Array.from({ length: 10 }, () => +(R() < .5)); end(st, PLINKO[opt].m[st.path.reduce((a, b) => a + b)]); }
+  if (k === 'lines') { st.grid = Array.from({ length: LNS.n ** 2 }, () => lnOne(R)); const r = lnWins(st.grid); st.lines = r.lines; end(st, Math.min(LNS.top, r.sum)); }
   if (k === 'storm') end(st, draw1(R, STORM).m);
   if (k === 'flight') { let v = 1; st.legs = Array.from({ length: LEGS }, () => { const x = draw1(R, SKY); v = v * x.a + x.b; return { t: x.t, v: +v.toFixed(4) }; }); st.land = R() < LAND; end(st, st.land ? v : 0); }
   if (k === 'blackjack') { const c = () => Math.floor(R() * 52); st.me = [c(), c()]; st.him = [c(), c()]; if (natural(st.me)) end(st, natural(st.him) ? 1 : BJ); }
@@ -162,4 +161,96 @@ const mergeChance = (v, hi, lo) => (RTP * v - lo) / (hi - lo);
 function mergePair(v, list, val) {
   const s = [...list].sort((a, b) => val(a) - val(b)), hi = s.find(g => val(g) >= 1.6 * v) || s.findLast(g => val(g) >= 1.15 * v), lo = s.findLast(g => val(g) <= .6 * v) || s.find(g => val(g) < .78 * v);
   return hi && lo ? { hi, lo, p: mergeChance(v, val(hi), val(lo)) } : null;
+}
+
+// ---------- «Линии» и Plinko ----------
+const NEW_RTP = .97; // сколько возвращают эти две игры. Число только для текста: сами шансы заданы таблицами ниже
+// Слот 4×4, десять линий
+const LNS = { n: 4, top: 100, wild: 7, // символ 7: леденец UPSOS, заменяет любой подарок и удваивает линию
+  sym: ['candycane', 'santahat', 'gingercookie', 'lovecandle', 'snowglobe', 'toybear', 'diamondring'], w: [22, 19, 17, 14, 11, 8, 5, 4],
+  pay: [[.4, 1.4], [.5, 1.8], [.7, 2.5], [1, 4], [1.6, 7], [2.8, 14], [7, 30]], // за 3 и за 4 подряд, в долях всей ставки
+  line: ['0000', '1111', '2222', '3333', '0123', '3210', '0110', '3223', '1001', '2332'].map(s => [...s].map(Number)) }; // номер ряда в каждом столбце
+// Одна линия, символы слева направо. Её задаёт первый подарок; четыре леденца считаются кольцом. Сколько бы ни было леденцов, только ×2
+function lnPay(c) {
+  const s = c.find(x => x !== LNS.wild) ?? LNS.sym.length - 1; let n = 0; while (n < LNS.n && (c[n] === s || c[n] === LNS.wild)) n++;
+  if (n < 3) return null; const wild = c.slice(0, n).includes(LNS.wild); return { s, n, wild, pay: +(LNS.pay[s][n - 3] * (wild ? 2 : 1)).toFixed(2) };
+}
+// Всё поле: клетка (ряд y, столбец x) лежит в g[y * 4 + x]. Номер линии с единицы, как на экране
+function lnWins(g) {
+  const lines = LNS.line.flatMap((l, i) => { const p = lnPay(l.map((y, x) => g[y * LNS.n + x])); return p ? [{ line: i + 1, ...p }] : []; });
+  return { lines, sum: +lines.reduce((a, x) => a + x.pay, 0).toFixed(2) };
+}
+// Один символ по весам. Этим же бросается лента прокрутки, поэтому рядом с итогом ничего не подставлено
+const lnOne = R => { let r = R() * 100, i = 0; while (i < LNS.wild && (r -= LNS.w[i]) >= 0) i++; return i; };
+
+// Plinko: режимы, таблицы выплат, исход броска. Множители хранятся в десятых долях, чтобы не копить ошибку округления.
+// Исход шара целиком задан строкой ходов: 0 влево, 1 вправо. По ней pkPlay всегда даёт тот же путь и ту же выплату.
+const PK = {
+  rows: [8, 10, 12], risks: ['Низкий', 'Средний', 'Высокий'], balls: [1, 10, 30, 50], air: 150, // air: сколько шаров бывает в полёте сразу
+  modes: [{ t: 'Классика' }, { t: 'Деление', split: 1 }, { t: 'Подъём', lift: 1 }, { t: 'Микс', split: 1, lift: 1 }],
+  up: 2, lifts: 3, step: 10, // step: шаг ставки; подъём умножает на 2, не больше трёх раз. Потом лунка с подъёмом платит как обычная, ×1
+  // делители: [ряд, место в ряду]. В «Миксе» один, и поднятый шар уже не делится
+  split: { 1: { 8: [[2, 1], [5, 1], [5, 4]], 10: [[4, 2], [7, 2], [7, 5]], 12: [[4, 2], [8, 2], [8, 6]] }, 3: { 8: [[2, 1]], 10: [[4, 2]], 12: [[4, 2]] } },
+  lift: { 8: [2, 6], 10: [3, 7], 12: [4, 8] }, // лунки с подъёмом
+  // [режим][риск][ряды]: выплаты в десятых долях от края до середины, вторая половина такая же
+  pay: [
+    [[[47, 19, 11, 10, 5], [77, 30, 12, 11, 10, 5], [100, 38, 15, 12, 11, 10, 5]], [[130, 27, 13, 7, 4], [200, 55, 20, 14, 6, 3], [330, 100, 39, 19, 11, 6, 3]], [[300, 39, 14, 3, 2], [700, 100, 29, 9, 3, 2], [980, 240, 82, 21, 7, 2, 2]]],
+    [[[61, 19, 4, 4, 3], [100, 28, 11, 5, 5, 3], [120, 40, 15, 10, 6, 5, 3]], [[84, 24, 5, 3, 2], [260, 55, 18, 5, 3, 2], [400, 89, 34, 13, 5, 3, 2]], [[200, 37, 4, 1, 1], [680, 87, 21, 5, 1, 1], [910, 200, 75, 10, 3, 1, 1]]],
+    [[[30, 16, 10, 8, 3], [40, 23, 13, 10, 7, 3], [49, 32, 15, 10, 10, 7, 3]], [[81, 21, 10, 7, 2], [100, 41, 17, 10, 5, 3], [120, 57, 25, 11, 10, 6, 2]], [[180, 27, 10, 5, 1], [240, 60, 19, 10, 3, 3], [250, 160, 46, 15, 10, 2, 1]]],
+    [[[29, 9, 10, 5, 3], [40, 17, 12, 10, 5, 2], [50, 21, 10, 9, 10, 5, 2]], [[56, 16, 10, 5, 1], [81, 38, 10, 10, 5, 1], [100, 38, 18, 8, 10, 5, 1]], [[98, 27, 10, 3, 1], [120, 50, 12, 10, 4, 1], [120, 88, 36, 16, 10, 1, 1]]],
+  ],
+};
+// Поле для выбранных настроек. Считается один раз на сочетание
+const pkCfgs = {};
+function pkCfg(mode, risk, rows) {
+  const id = `${mode}-${risk}-${rows}`; if (Object.hasOwn(pkCfgs, id)) return pkCfgs[id];
+  if (![0, 1, 2, 3].includes(mode) || ![0, 1, 2].includes(risk) || !PK.rows.includes(rows)) no('Выберите режим, риск и ряды');
+  const h = PK.pay[mode][risk][PK.rows.indexOf(rows)], c = { mode, risk, n: rows, pay: [...h, ...h.slice(0, -1).reverse()], split: PK.split[mode]?.[rows] || [], lift: PK.modes[mode].lift ? PK.lift[rows] : [] };
+  c.splits = (i, k, lvl) => (!lvl || !c.lift.length) && c.split.some(s => s[0] === i && s[1] === k); return pkCfgs[id] = c;
+}
+// Путь шара по ходам next(). Отрезок (leg): от старта, делителя или подъёма до следующего делителя, подъёма или выплаты
+function pkPlay(c, next) {
+  const legs = []; let sum = 0;
+  (function run(from, kind, i, k, lvl, first) {
+    const id = legs.length, leg = { from, kind, i, k, lvl, dirs: [], end: '', at: 0, pay: 0 }; legs.push(leg);
+    while (i < c.n) {
+      if (first == null && c.splits(i, k, lvl)) { leg.end = 'split'; leg.at = k; run(id, 'split', i, k, lvl, 0); run(id, 'split', i, k, lvl, 1); return; }
+      const d = first ?? next(); first = null; leg.dirs.push(d); k += d; i++;
+    }
+    leg.at = k;
+    if (c.lift.includes(k) && lvl < PK.lifts) { leg.end = 'lift'; run(id, 'lift', 0, 0, lvl + 1); return; }
+    leg.end = 'pay'; leg.pay = c.pay[k] * PK.up ** lvl; sum += leg.pay;
+  })(-1, 'top', 0, 0, 0);
+  return { legs, sum };
+}
+// Случайный шар и повтор по записанным ходам
+const pkRoll = (c, R) => { let bits = ''; const r = pkPlay(c, () => { const d = +(R() < .5); bits += d; return d; }); return { bits, ...r }; };
+const pkReplay = (c, bits) => { let i = 0; const r = pkPlay(c, () => i < bits.length ? +bits[i++] : no('Запись хода короче пути')); return i === bits.length ? r : no('Запись хода длиннее пути'); };
+// Ставка кратна 10, поэтому любая выплата целая. С округлением возврат зависел бы от ставки: при 15 он выходил 103%
+const pkPay = (bet, pay) => bet / PK.step * pay;
+
+// Точный счёт: доля попаданий в каждую лунку, возврат и наибольшая выплата шара
+const pkOddsMemo = new Map();
+function pkOdds(c) {
+  if (pkOddsMemo.has(c)) return pkOddsMemo.get(c);
+  const lifts = c.lift.length ? PK.lifts : 0, arrive = lvl => { let w = [1]; for (let i = 0; i < c.n; i++) { const v = Array(i + 2).fill(0); w.forEach((p, k) => { const q = c.splits(i, k, lvl) ? p : p / 2; v[k] += q; v[k + 1] += q; }); w = v; } return w; };
+  let rtp = 0, top = 0;
+  for (let lvl = lifts; lvl >= 0; lvl--) {
+    const up = j => lvl < lifts && c.lift.includes(j), w = arrive(lvl); let best = c.pay.map((p, j) => up(j) ? PK.up * top : p); rtp = w.reduce((a, p, j) => a + p * (up(j) ? PK.up * rtp : c.pay[j]), 0);
+    for (let i = c.n - 1; i >= 0; i--) best = Array.from({ length: i + 1 }, (_, k) => c.splits(i, k, lvl) ? best[k] + best[k + 1] : Math.max(best[k], best[k + 1])); top = best[0];
+  }
+  const w = arrive(0), all = w.reduce((a, b) => a + b), r = { rtp: rtp / 10, top: top / 10, hits: all, share: w.map(p => p / all) }; pkOddsMemo.set(c, r); return r;
+}
+const pkMax = c => Math.min(LIM.max, Math.floor(LIM.win / pkOdds(c).top / PK.step + 1e-9) * PK.step);
+
+// Бросок n шаров по одной ставке. Здесь решено всё: пути, выплаты и сумма
+function pkBegin(c, bet, n, R) {
+  if (!Number.isInteger(bet) || bet % PK.step || bet < LIM.min || bet > pkMax(c)) no(`Ставка от ${LIM.min} до ${pkMax(c)}, кратно ${PK.step}`); if (!PK.balls.includes(n)) no('Выберите число шаров');
+  const balls = Array.from({ length: n }, () => { const r = pkRoll(c, R); return { bits: r.bits, sum: r.sum, win: pkPay(bet, r.sum) }; });
+  return { mode: c.mode, risk: c.risk, rows: c.n, bet, cost: bet * n, win: balls.reduce((a, b) => a + b.win, 0), balls };
+}
+// Раунд Plinko: opt = { mode, risk, rows, n }. Все шары брошены сразу, экран потом только показывает их
+function pkStart(bet, opt, R) {
+  if (!opt || typeof opt !== 'object') no('Выберите режим, риск и ряды');
+  const r = pkBegin(pkCfg(opt.mode, opt.risk, opt.rows), bet, opt.n, R); return { k: 'plinko', opt: null, done: true, m: +(r.win / r.cost).toFixed(2), ...r };
 }

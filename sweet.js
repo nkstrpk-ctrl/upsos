@@ -421,6 +421,101 @@ document.addEventListener('click', e => {
   else if (d.ball) { const i = +d.ball, had = opts.loto.includes(i); if (!had && opts.loto.length >= LOTO.max) return toast(`Можно выбрать до ${LOTO.max} подарков`); opts.loto = had ? opts.loto.filter(x => x !== i) : [...opts.loto, i]; FX.click(); again(); }
   else if (d.luck) { const a = [...Array(LOTO.n).keys()]; opts.loto = Array.from({ length: +d.luck }, () => a.splice(Math.floor(rnd() * a.length), 1)[0]); FX.click(); again(); }
 });
+// ---------- «Линии» ----------
+// Слот 4×4: четыре барабана, золотые линии, строка итога. Правила в games.js, ход раунда в play.js.
+const LNP = [...LNS.sym.map(g => `img/${g}.webp`), 'img/lolly-gold.svg'], lnName = s => nm(LNS.sym[s]);
+const LNDEMO = [0, 4, 1, 5, 2, 6, 3, 0, 7, 1, 4, 2, 3, 5, 0, 1]; // поле до первого спина, без выигрышных линий
+const lnAll = s => [...document.querySelectorAll(s)], lnX = m => '×' + dec(m), lnMany = n => n + (n % 10 === 1 && n !== 11 ? ' линия' : n % 10 > 1 && n % 10 < 5 && (n < 10 || n > 20) ? ' линии' : ' линий');
+const lnCell = s => `<span class="ln-c ${s > 3 && s < 7 ? 'ln-lux' : ''}" data-s="${s}"><img src="${LNP[s]}" alt="" decoding="sync" draggable="false"></span>`;
+const lnReady = () => Promise.all(LNP.map(s => pic(s).decode().catch(() => {}))); // картинки раскодированы до первого спина
+const lnRow = (l, x) => l.map((y, i) => [i * 100 + 50, y * 100 + 50]).slice(0, x);
+// Линия идёт от края поля через центры своих клеток. Рисуется сдвигом двух слоёв навстречу: только transform
+const lnPath = w => { const l = LNS.line[w.line - 1], p = lnRow(l, w.n), d = `M4 ${p[0][1]}L${p.map(a => a.join(' ')).join('L')}${w.n === LNS.n ? `L396 ${p.at(-1)[1]}` : ''}`; return `<i class="ln-w" data-l="${w.line}"><svg viewBox="0 0 400 400" aria-hidden="true"><defs><linearGradient id="lng" gradientUnits="userSpaceOnUse" x2="0" y2="400"><stop stop-color="#fff1c9"/><stop offset=".5" stop-color="#ffd27a"/><stop offset="1" stop-color="#e3a03c"/></linearGradient></defs><path d="${d}"/><path d="${d}"/></svg></i>`; };
+const lnNums = side => `<div class="ln-no" aria-hidden="true">${[0, 1, 2, 3].map(y => `<p>${LNS.line.map((l, i) => l[side] === y ? `<span data-n="${i + 1}">${i + 1}</span>` : '').join('')}</p>`).join('')}</div>`;
+const lnTextOf = w => `Линия ${w.line}: ${w.n} × ${lnName(w.s)}, ${lnX(w.pay)}`;
+const lnTotal = r => r.lines.length === 1 && r.m === r.lines[0].pay ? lnTextOf(r.lines[0]) : `${lnMany(r.lines.length)}, ${r.lines.reduce((a, w) => a + w.pay, 0) > LNS.top ? 'предел ' : ''}${lnX(r.m)}`;
+const lnSay = (t, sum = null, cls = '') => { const e = $('.ln-say'); if (e) { e.className = 'ln-say ' + cls; e.innerHTML = `<span>${t}</span>${sum == null ? '' : `<span class="sr">, выигрыш ${sum}</span><b aria-hidden="true">${money(sum)}</b>`}`; } };
+let lnLast = null; // прошлый спин, пока открыто приложение
+let lnT = 0; // очередь перебора линий после раунда
+
+STAGE.lines = () => {
+  clearTimeout(lnT); lnReady(); const was = lnLast, g = was?.grid || LNDEMO; // на поле остаётся прошлый спин
+  stage(`<div class="ln-box"><i class="ln-glow"></i>${lnNums(0)}<div class="ln-fr"><div class="ln-in"><div class="ln-bed">${'<i></i>'.repeat(16)}</div><div class="ln-reels">${[0, 1, 2, 3].map(x => `<div class="ln-col"><div class="ln-st">${[0, 1, 2, 3].map(y => lnCell(g[y * 4 + x])).join('')}</div></div>`).join('')}</div><i class="ln-sh"></i><div class="ln-ov"></div></div></div>${lnNums(3)}</div><div class="ln-say" role="status" aria-atomic="true"></div>`);
+  lnSay(was?.win ? `Прошлый спин: ${lnX(was.m)}` : 'Три или четыре подряд слева направо');
+};
+// Клетка выигравшей линии на экране: столбец x, ряд y
+const lnAt = (x, y) => $('.ln-reels')?.children[x]?.firstChild.children[y];
+// Показать линии ws: их подарки ярче, остальные тускнеют
+function lnShow(ws, draw = true) {
+  const box = $('.ln-fr'); if (!box) return; lnAll('.ln-c.on').forEach(e => e.classList.remove('on')); lnAll('.ln-x2').forEach(e => e.remove());
+  for (const w of ws) { const l = LNS.line[w.line - 1]; let two = w.wild; for (let x = 0; x < w.n; x++) { const e = lnAt(x, l[x]); e.classList.add('on'); if (two && +e.dataset.s === LNS.wild) { two = false; if (!e.querySelector('.ln-x2')) e.insertAdjacentHTML('beforeend', '<b class="ln-x2">×2</b>'); } } }
+  box.classList.toggle('dim', ws.length > 0); $('.ln-ov').innerHTML = ws.map(lnPath).join(''); lnAll('.ln-no span').forEach(e => e.classList.toggle('on', ws.some(w => w.line === +e.dataset.n)));
+  if (draw) lnAll('.ln-w').forEach(e => { mv(e, [{ transform: 'translateX(-100%)' }, { transform: 'none' }], 460, { easing: 'ease-in-out' }); mv(e.firstChild, [{ transform: 'translateX(100%)' }, { transform: 'none' }], 460, { easing: 'ease-in-out' }); });
+}
+const lnClear = () => { clearTimeout(lnT); lnShow([]); $('.ln-big')?.remove(); $('.ln-box')?.classList.remove('lit'); lnSay(''); };
+const lnHold = ms => mv($('.ln-ov'), [{ opacity: 1 }, { opacity: 1 }], ms); // пауза, которую ускоряют нажатие и скорость пульта
+
+// ---------- Барабаны ----------
+// Скорость у всех одна: разгон, ровный ход, остановка с лёгкой пружиной. Каждый следующий едет на две клетки, то есть на 250 мс, дольше
+const LNV = { v: 2 / 250, up: 240, k: 11, w: .022, g: .0145, tail: 320 };
+const lnStop = i => (LNV.k + i * 2) / LNV.v + LNV.up / 2; // когда барабан i пришёл на место, мс
+const lnPos = (t, i) => { const { v, up, w, g } = LNV, T = lnStop(i); return t < up ? v * t * t / up / 2 : t < T ? v * (t - up / 2) : LNV.k + i * 2 + v / w * Math.exp(-g * (t - T)) * Math.sin(w * (t - T)); };
+function lnSpin(strip, grid, x) {
+  const n = LNV.k + x * 2, T = lnStop(x), all = T + LNV.tail, old = [...strip.children].map(e => +e.dataset.s);
+  // сверху вниз: запас для пружины, итог, лента по тем же весам, прошлое поле
+  strip.innerHTML = [lnOne(rnd), ...[0, 1, 2, 3].map(y => grid[y * 4 + x]), ...Array.from({ length: n - 4 }, () => lnOne(rnd)), ...old].map(lnCell).join('');
+  const ts = [0, .25, .5, .75, 1].map(p => p * LNV.up).concat(Array.from({ length: 17 }, (_, j) => T + j / 16 * LNV.tail));
+  return pace(strip.animate(ts.map(t => ({ offset: t / all, transform: `translateY(${((t === all ? n : lnPos(t, x)) - n - 1) * 25}%)` })), { duration: all, fill: 'both' }));
+}
+const lnSet = (strip, grid, x) => { strip.innerHTML = [0, 1, 2, 3].map(y => lnCell(grid[y * 4 + x])).join(''); };
+
+SHOW.lines = async r => {
+  lnLast = r;
+  const my = gen, ok = () => my === gen && $('.ln-fr'); quick = 1; lnClear(); await lnReady(); if (!ok()) return;
+  const strips = lnAll('.ln-st');
+  if (still()) strips.forEach((e, x) => lnSet(e, r.grid, x));
+  else {
+    const run = strips.map((e, x) => lnSpin(e, r.grid, x)); let n = 0;
+    (function beat() { if (!ok() || n > 3) return; while (n < 4 && (run[n].playState === 'finished' || run[n].currentTime >= lnStop(n))) { FX.click(); n++; } requestAnimationFrame(beat); })();
+    await Promise.all(run.map(a => a.finished.catch(() => {}))); if (!ok()) return;
+    strips.forEach((e, x) => { const c = [...e.children]; c.forEach((k, i) => (i < 1 || i > 4) && k.remove()); run[x].cancel(); }); // остаются те же четыре картинки, без мигания
+  }
+  if (!r.lines.length) return;
+  if (r.lines.length > 3 || still()) { lnShow(r.lines); FX.tick(4); lnSay(lnTotal(r)); await lnHold(1000); return; }
+  for (const [i, w] of r.lines.entries()) { if (!ok()) return; lnShow([w]); FX.tick(i * 2); lnSay(lnTextOf(w)); await lnHold(r.lines.length > 1 ? 1050 : 850); }
+};
+
+// ---------- Итог ----------
+// Меньше ставки: спокойный счёт. От ×1 свет и звук, от ×10 короткие частицы, от ×50 крупная сумма
+{
+  lnFin = r => {
+    const my = gen, live = () => my === gen && round === r && $('.ln-fr');
+    if (!r.win) { lnSay('В этот раз без линий'); FX.lose(); return; }
+    if (r.lines.length > 1) lnShow(r.lines, r.lines.length < 4); const won = r.win >= r.bet; lnSay(lnTotal(r), r.win, won ? 'won' : ''); lnCount($('.ln-say b'), r.win);
+    if (!won) { FX.tick(0); } else { $('.ln-box').classList.add('lit'); FX.win(r.m >= 10 ? 3 : r.m >= 3 ? 1 : 0); }
+    if (r.m >= 10) { const s = $('#stage'), f = $('.ln-fr'); FX.burst(s, ['#ffc93c', '#fff0e9', '#ff4b33'], 44, s.clientWidth / 2, f.offsetParent === s ? f.offsetTop + f.offsetHeight / 2 : s.clientHeight * .45, .6); }
+    let pause = 1700;
+    if (r.m >= 50) { pause = 3400; const e = document.createElement('div'); e.className = 'ln-big'; e.innerHTML = `<b>${lnX(r.m)}</b><span>${money(r.win)}</span>`; $('.ln-in').append(e); setTimeout(() => e.classList.add('out'), 2600); }
+    if (r.lines.length < 4 || calm) return;
+    // Перебор: каждая линия по очереди, потом снова все. Два круга, дальше поле стоит спокойно
+    let i = 0; const seq = [...r.lines, null, ...r.lines, null], step = () => { if (!live()) return; const w = seq[i++]; if (w) { lnShow([w]); lnSay(lnTextOf(w), winOf(r.bet, w.pay)); } else { lnShow(r.lines, false); lnSay(lnTotal(r), r.win, won ? 'won' : ''); } if (i < seq.length) lnT = setTimeout(step, w ? 1500 : 2400); };
+    lnT = setTimeout(step, pause);
+  };
+}
+// Сумма досчитывает меньше чем за секунду
+function lnCount(e, to) {
+  if (!e || still()) return; const t0 = performance.now(), ms = 900 / rate(), put1 = n => { e.innerHTML = money(n); };
+  (function f(t) { if (!e.isConnected) return; const p = Math.min(1, Math.max(0, (t - t0) / ms)); put1(Math.round(to * (1 - (1 - p) ** 3))); if (p < 1) requestAnimationFrame(f); })(t0);
+}
+
+// ---------- Таблица выплат и схема линий ----------
+const lnMini = (l, i) => `<li><svg viewBox="0 0 48 48" role="img" aria-label="Линия ${i + 1}">${Array.from({ length: 16 }, (_, k) => `<rect x="${k % 4 * 12 + 1}" y="${Math.floor(k / 4) * 12 + 1}" width="10" height="10" rx="3" class="${l[k % 4] === Math.floor(k / 4) ? 'on' : ''}"/>`).join('')}<path d="M${l.map((y, x) => `${x * 12 + 6} ${y * 12 + 6}`).join('L')}"/></svg><b>${i + 1}</b></li>`;
+lnInfo = () => `<details class="tbl"><summary>Таблица выплат</summary><div class="ln-pays"><span></span><b>3 подряд</b><b>4 подряд</b><b>Шанс в клетке</b>${LNS.sym.map((g, s) => [g, s]).reverse().map(([g, s]) => `<img src="${LNP[s]}" alt="${nm(g)}">${LNS.pay[s].map(p => `<span>${lnX(p)}</span>`).join('')}<small>${LNS.w[s]}%</small>`).join('')}</div><p class="ln-wild"><img src="${LNP[7]}" alt=""><span>Леденец UPSOS заменяет любой подарок, линия с ним платит вдвое. Четыре леденца считаются как ${lnName(6)}. Шанс в клетке ${LNS.w[7]}%.</span></p><p>Выплаты указаны в долях всей ставки. Выигрыши линий складываются, предел за спин ×${LNS.top}.</p></details>
+<details class="tbl"><summary>Схема 10 линий</summary><ol class="ln-map">${LNS.line.map(lnMini).join('')}</ol><p>Подарки считаются подряд, начиная с левого столбца.</p></details>`;
+
+// Нажатие на поле ускоряет показ. Вышли посреди спина: показ заканчивается сразу, раунд уже сохранён
+document.addEventListener('pointerdown', e => { if (busy && G === 'lines' && e.target.closest('#stage')) { quick = 3; $('#stage').getAnimations({ subtree: true }).forEach(a => a.updatePlaybackRate?.(3)); } });
+$('#dlg').addEventListener('close', () => { clearTimeout(lnT); const s = $('#stage'); if (s?.querySelector('.ln-fr')) setTimeout(() => s.getAnimations({ subtree: true }).forEach(a => a.cancel())); });
 // Звуки итога
 gameEnd = r => { if (r.win > r.cost) FX.win(r.m >= 5 ? 3 : 1); else if (!r.win) FX.lose(); };
 })();
