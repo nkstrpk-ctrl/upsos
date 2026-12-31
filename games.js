@@ -155,7 +155,8 @@ function view(st, now) {
 }
 
 // Апгрейд: ставите подарки на сумму v, цель стоит to. Слияние: всегда получаете один из двух подарков, большой или малый.
-const upChance = (v, to) => RTP * v / to, UP = { min: .01, max: .75 };
+// За звёзды шанс меньше: возвращается 70% вместо 80%.
+const UP_STARS = .7, upChance = (v, to, stars) => (stars ? UP_STARS : RTP) * v / to, UP = { min: .01, max: .75 };
 const mergeChance = (v, hi, lo) => (RTP * v - lo) / (hi - lo);
 // Пара для слияния: большой подарок хотя бы на 15% дороже вложенного, малый дешевле 80%
 function mergePair(v, list, val) {

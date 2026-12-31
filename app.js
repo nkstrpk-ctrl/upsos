@@ -6,7 +6,7 @@ const setRate = r => ({ rate, val, cost, low, CASES, FIFTY, ALL, CHEAPEST } = ga
 setRate(START_RATE);
 let live = false, friendStars = 250, minTopup = 50, rules = '', me = 0, owner = '', buyPct = 80;
 // bonus: ставка подарком в звёздах; friends: друзья, выполнившие условие и ещё не зачтённые; last: время бесплатной прокрутки
-const START = { star: 10000, inv: [], bonus: 0, friends: 0, last: 0, ops: [], debt: 0, accepted: true };
+const START = { star: 10000, inv: [], bonus: 0, friends: 0, last: 0, daily: 0, ops: [], debt: 0, accepted: true };
 let S = { ...START };
 try { S = { ...S, ...JSON.parse(localStorage.getItem('upsos-stars') || '{}') }; } catch {}
 // Быстрый режим и звук: помнит телефон
@@ -42,7 +42,7 @@ function settle(box) {
   }, 0);
 }
 // Действия игрока, во время которых показывается загрузка. Фоновые запросы (state, arena, battles, game_watch) идут незаметно.
-const SHOWN = new Set(['play', 'free', 'sell', 'stake', 'withdraw', 'deposits', 'accept', 'sub', 'invoice', 'game_start', 'upgrade', 'merge', 'battle_new', 'battle_join', 'battle_cancel', 'arena_bet', 'arena_leave']);
+const SHOWN = new Set(['play', 'free', 'daily', 'sell', 'stake', 'withdraw', 'deposits', 'accept', 'sub', 'invoice', 'game_start', 'upgrade', 'merge', 'battle_new', 'battle_join', 'battle_cancel', 'arena_bet', 'arena_leave']);
 
 // ---------- Сервер ----------
 async function call(act, body = {}) { const off = SHOWN.has(act) ? loader() : () => {}; try { return await ask(act, body); } finally { off(); } }
@@ -91,14 +91,14 @@ let reserve = null;
 const sold = () => false;
 
 let tab = 'cases', toastT;
-const TABS = [['cases', 'Кейсы', '<circle cx="12" cy="8.500" r="6.500"/><path d="M12 15v7M12 8.500c0-1.500 2.500-1.300 2.500.7S11 12 9.300 10 9 4.800 12.300 4.900"/>'], ['fifty', '50 на 50', '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 8h6M12 13h7"/>'], ['games', 'Игры', '<rect x="2.500" y="7" width="19" height="12" rx="6"/><path d="M8 10.500v5M5.500 13h5M15.500 12h.01M18 14.500h.01"/>'], ['gifts', 'Подарки', '<path d="M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7c-6 0-5-5-2-4 1.500.5 2 4 2 4s.5-3.500 2-4c3-1 4 4-2 4"/>'], ['friends', 'Друзья', '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-5 3-7 7-7s7 2 7 7M16 4.500a4 4 0 0 1 0 7M18.500 14.500c2.300.8 3.500 3 3.500 6.500"/>']];
+const TABS = [['gifts', 'Подарки', '<path d="M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7c-6 0-5-5-2-4 1.500.5 2 4 2 4s.5-3.500 2-4c3-1 4 4-2 4"/>'], ['friends', 'Друзья', '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-5 3-7 7-7s7 2 7 7M16 4.500a4 4 0 0 1 0 7M18.500 14.500c2.300.8 3.500 3 3.500 6.500"/>'], ['cases', 'Главная', '<path d="M3.500 11.500L12 4l8.500 7.500V19a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2zM9.500 21v-6a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v6"/>'], ['fifty', '50 на 50', '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 8h6M12 13h7"/>'], ['games', 'Игры', '<rect x="2.500" y="7" width="19" height="12" rx="6"/><path d="M8 10.500v5M5.500 13h5M15.500 12h.01M18 14.500h.01"/>']];
 
 function toast(t) { const e = $('#toast'); e.textContent = t; e.hidePopover?.(); e.showPopover?.(); e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2400); }
 // Баланс виден в двух местах: в шапке страницы и в шапке открытого кейса или игры
 const bal = n => document.querySelectorAll('.cur').forEach(e => { e.innerHTML = money(n); });
 function chrome() {
   bal(S.star);
-  $('#nav').innerHTML = TABS.map(([k, t, p]) => `<button data-tab="${k}" ${k === tab ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24">${p}</svg>${t}${k === 'gifts' ? `<em>${S.inv.length || ''}</em>` : ''}</button>`).join('');
+  $('#nav').innerHTML = TABS.map(([k, t, p]) => `<button data-tab="${k}" ${k === tab ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24">${p}</svg>${t}<em>${k === 'gifts' ? S.inv.length || '' : k === 'cases' && !freeLeft('daily') || k === 'friends' && !freeLeft('friends') ? 1 : ''}</em></button>`).join('');
 }
 const memo = f => { const m = {}; return k => m[k] ||= f(k); };
 const LOLLY = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200"><defs><radialGradient id="s" cx=".36" cy=".3" r=".78"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="C3" stop-opacity=".55"/></radialGradient></defs><circle r="98" fill="C1"/><path d="M0 0Q35.3 -49.4 98.0 0.0A98 98 0 0 1 92.1 33.5Q50.1 -34.4 0 0ZM0 0Q58.8 -15.1 75.1 63.0A98 98 0 0 1 49.0 84.9Q60.5 5.9 0 0ZM0 0Q54.8 26.2 17.0 96.5A98 98 0 0 1 -17.0 96.5Q42.5 43.4 0 0ZM0 0Q25.1 55.3 -49.0 84.9A98 98 0 0 1 -75.1 63.0Q4.7 60.6 0 0ZM0 0Q-16.3 58.5 -92.1 33.5A98 98 0 0 1 -98.0 0.0Q-35.3 49.4 0 0ZM0 0Q-50.1 34.4 -92.1 -33.5A98 98 0 0 1 -75.1 -63.0Q-58.8 15.1 0 0ZM0 0Q-60.5 -5.9 -49.0 -84.9A98 98 0 0 1 -17.0 -96.5Q-54.8 -26.2 0 0ZM0 0Q-42.5 -43.4 17.0 -96.5A98 98 0 0 1 49.0 -84.9Q-25.1 -55.3 0 0ZM0 0Q-4.7 -60.6 75.1 -63.0A98 98 0 0 1 92.1 -33.5Q16.3 -58.5 0 0Z" fill="C2"/><circle r="98" fill="url(#s)"/><path d="M-74-30A80 80 0 0 1-26-75" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".55"/></svg>';
@@ -135,16 +135,17 @@ const VIEWS = {
   fifty: () => `<section><h2 style="font-size:26px;margin-top:20px">50 на 50</h2><p style="margin:0 0 16px;color:var(--dim)">Подарок выпадает всегда: с шансом 50% главный, он в полтора раза дороже кейса, иначе второй, он намного дешевле.</p><div class="grid">${FIFTY.map(card).join('')}</div></section>${note()}`,
   gifts: () => S.inv.length ? `<section><h2 style="font-size:26px;margin-top:20px">Мои подарки</h2><p style="margin:0 0 16px;color:var(--dim)">${S.inv.length} шт. на ${money(S.inv.reduce((a, x) => a + (x.v ?? val(x.g)), 0))}</p>${giftBar()}<div class="grid">${S.inv.map((x, i) => `<div class="inv"><div class="pic" style="${bd(x.b)}">${img(x.g)}</div><div class="t">${nm(x.g)}<small>${x.free ? 'Бесплатный кейс' : x.dep ? 'Ваш подарок' : x.g === TGB ? `Подарок Telegram за ${BEAR.worth} звёзд` : `Фон ${bdOf(x.b)[0]}`}</small>${x.free ? x.ready ? `<button data-stake="${i}" class="hot">Сыграть на него</button><small class="why">Вывести можно подарок, который на него выиграете</small>` : `<button data-tab="friends">Друзья: ${Math.min(S.friends, NEED)} из ${NEED}</button><small class="why">Откроется, когда ${NEED} друга пополнят баланс от ${friendStars} звёзд</small>` : x.held ? `<small class="why">Заявка на проверке. Подарок придёт, как только мы её подтвердим</small>` : x.status === 'out' ? `<small class="why">Ждёт передачи</small><button data-owner="${x.id}">Написать @${GIFTER}</button><small class="why">Заявка №${x.id}. Напишите, и подарок передадут</small>` : `<button data-sell="${i}">Продать за ${money(x.v ?? val(x.g))}</button><button data-out="${i}">${x.dep ? 'Забрать обратно' : 'Вывести'}</button>${x.fee ? `<small class="why">Комиссия Telegram ${money(x.fee)}</small>` : ''}`}</div></div>`).join('')}</div></section>${note()}`
     : `${giftBar()}<div class="empty"><i class="lolly"></i><h2>Подарков пока нет</h2><p>Здесь появятся выигранные и присланные подарки.</p><button class="go" data-tab="cases" style="max-width:280px;margin:16px auto;color:#fff">К кейсам</button></div>`,
-  friends: () => { const wait = S.inv.filter(x => x.free && !x.ready).length; return `<section class="rules"><h2 style="font-size:26px;margin:20px 0 6px">Друзья</h2><p>Крутите бесплатный кейс каждый день. Чтобы открыть каждый новый подарок, нужны два новых друга.</p>
+  friends: () => { const wait = S.inv.filter(x => x.free && !x.ready).length; return `<section class="rules"><h2 style="font-size:26px;margin:20px 0 6px">Друзья</h2><p>Крутите кейс для друзей раз в два дня. В нём всегда подарок дороже $6. Чтобы открыть его, нужны два новых друга.</p>
+    <button class="go" data-free="friends">${freeLeft('friends') ? `Кейс для друзей через <span data-left="friends">${clock('friends')}</span>` : 'Крутить кейс для друзей'}</button>
     <div class="slots">${[0, 1].map(i => `<div class="${S.friends > i ? 'on' : ''}"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.500"/><path d="M3.500 21c0-5 3.500-7.500 8.500-7.500s8.500 2.500 8.500 7.500"/></svg><b>${S.friends > i ? 'Пополнил' : 'Ждём друга'}</b><span>от ${friendStars} звёзд</span></div>`).join('')}</div>
     <div class="letter"><small>Это сообщение получит друг</small><p>${esc(inviteText())}</p></div>
     <button class="go" data-invite>Отправить друзьям</button>
-    <h2>Как это работает</h2><ol><li>Раз в день крутите бесплатный кейс и получаете подарок.</li><li>Два новых друга заходят по вашей ссылке, каждый пополняет баланс минимум на ${friendStars} звёзд.</li><li>На подарок можно сыграть в кейсах. Сразу вывести или продать его нельзя.</li><li>Всё, что вы на него выиграете, можно вывести.</li></ol><p>Ждут друзей: ${wait}. На каждый бесплатный подарок нужны два новых друга. Один друг засчитывается один раз.</p>
-    ${live ? '' : `<div class="demo"><b>Кнопки для проверки</b><p>В настоящем приложении их не будет.</p><button class="go alt" data-demof>Друг пополнил на ${friendStars} звёзд</button><button class="go alt" data-demot>Сбросить таймер кейса</button></div>`}</section>${note()}`; }
+    <h2>Как это работает</h2><ol><li>Раз в два дня крутите кейс для друзей и получаете подарок.</li><li>Два новых друга заходят по вашей ссылке, каждый пополняет баланс минимум на ${friendStars} звёзд.</li><li>На подарок можно сыграть в кейсах. Сразу вывести или продать его нельзя.</li><li>Всё, что вы на него выиграете, можно вывести.</li></ol><p>Ждут друзей: ${wait}. На каждый бесплатный подарок нужны два новых друга. Один друг засчитывается один раз.</p>
+    ${live ? '' : `<div class="demo"><b>Кнопки для проверки</b><p>В настоящем приложении их не будет.</p><button class="go alt" data-demof>Друг пополнил на ${friendStars} звёзд</button><button class="go alt" data-demot>Сбросить таймеры кейсов</button></div>`}</section>${note()}`; }
 };
 const links = () => `<p class="links"><a href="https://t.me/${CHANNEL}" target="_blank" rel="noopener">Новости</a><a href="https://t.me/${SUPPORT}" target="_blank" rel="noopener">Поддержка</a></p>`;
 // Возврат написан внизу каждого раздела: в «Инструкции» его больше нет, а знать его игрок должен до ставки
-const odds = () => `Азартная игра: из 100 звёзд в среднем возвращается ${Math.round(CASE_RTP * 100)} в кейсах${Object.entries(CASE_OWN).map(([n, r]) => ` (в кейсе «${n}» ${Math.round(r * 100)})`).join('')}, около 86 в «50 на 50» и ${Math.round(RTP * 100)} в играх. Мишка считается за ${BEAR.worth}.`;
+const odds = () => `Азартная игра: из 100 звёзд в среднем возвращается ${Math.round(CASE_RTP * 100)} в кейсах${Object.entries(CASE_OWN).map(([n, r]) => ` (в кейсе «${n}» ${Math.round(r * 100)})`).join('')}, около 86 в «50 на 50» и ${Math.round(RTP * 100)} в играх (в Апгрейде за звёзды ${Math.round(UP_STARS * 100)}). Мишка считается за ${BEAR.worth}.`;
 const note = () => links() + `<p class="note">18+. ${odds()} ${live ? 'Средние цены подарков на 28.12.2026. <button class="lnk" data-rules>Правила</button>' : 'Демо-версия: баланс игровой, платежей и вывода нет. Средние цены подарков на 28.12.2026.'}</p>`;
 // Строка сверху: настоящие выигрыши игроков, их присылает сервер. Пока их мало, крутятся подарки из кейсов с подписью «Можно выиграть».
 let wins = [], liveKey, liveRow = '', liveT = 60;
@@ -233,7 +234,7 @@ const starsFor = c => (multi - Math.min(multi, Math.floor(S.bonus / c.price))) *
 function setMulti(n) { if (busy || !cur) return; multi = n; const c = cur; $('.reels').outerHTML = reels(Array.from({ length: n }, () => strip(c)), reelStyle(c)); idle(); rebar(); label(); }
 function label() {
   const b = $('#open'); if (!b) return;
-  if (!cur) { b.disabled = busy || !!freeLeft(); b.innerHTML = busy ? 'Открываем' : freeLeft() ? `Следующий через <span data-left>${clock()}</span>` : 'Крутить бесплатно'; return; }
+  if (!cur) { b.disabled = busy || !!freeLeft(); b.innerHTML = busy ? 'Открываем' : freeLeft() ? `Через <span data-left="${freeKind}">${clock()}</span>` : 'Крутить бесплатно'; return; }
   const p = starsFor(cur); // не хватает звёзд: кнопка та же, по нажатию откроется пополнение
   b.disabled = busy || sold(cur); b.innerHTML = busy ? 'Открываем' : sold(cur) ? 'Подарки закончились' : !p ? `Открыть за ставку подарком` : `Открыть за ${money(p)}`;
 }
@@ -292,24 +293,37 @@ function results(c, list, stopped) {
   $('#res').showModal(); tgBack(); if (got.length) { prizeFx.on($('.loots')); if (worthAll + bears * BEAR.sell + ret > c.price * list.length) prizeFx.party(); }
 }
 
-// Бесплатный кейс
-const freeLeft = () => Math.max(0, S.last + DAY - Date.now());
-const clock = () => { const m = Math.ceil(freeLeft() / 6e4); return `${Math.floor(m / 60)} ч ${m % 60} мин`; };
-// Выпадает один из FREE, остальное в ленте для красоты
-const freeStrip = g => Array.from({ length: WIN + TAIL }, (_, i) => cell(null, i === WIN && g ? g : look(pick(FREE)))).join('');
-function openFree() {
-  cur = null;
-  $('#dlg').innerHTML = `${topBar()}<div class="dh"><button class="rb" data-close aria-label="Назад"><svg viewBox="0 0 20 20"><path d="M12.500 4L6.500 10l6 6"/></svg></button><h2>Бесплатный кейс</h2></div>
+// Бесплатные кейсы: daily для всех раз в день, friends раз в два дня, его подарок открывают двое друзей
+let freeKind = 'daily';
+const freeLeft = (k = freeKind) => Math.max(0, (k === 'daily' ? (S.daily || 0) + DAY : S.last + FREE_WAIT) - Date.now());
+const clock = (k = freeKind) => { const m = Math.ceil(freeLeft(k) / 6e4); return `${Math.floor(m / 60)} ч ${m % 60} мин`; };
+const DAILYC = { gifts: [{ g: DAILY_GIFT }] }, dailyCell = x => x.n ? `<div class="cell back"><span><strong>${money(x.n)}</strong>на баланс</span></div>` : cell(DAILYC, look(x.g));
+// В ежедневном кейсе вся лента по настоящим шансам. В кейсе для друзей выпадает один из FREE с равным шансом
+const freeStrip = won => Array.from({ length: WIN + TAIL }, (_, i) => freeKind === 'daily' ? dailyCell(i === WIN && won ? won : rollDaily()) : cell(null, i === WIN && won ? won.g : look(pick(FREE)))).join('');
+const dailyPrizes = () => `<div class="pzs">${DAILY.map(x => `<div class="pz ${x.g === TGB ? 'z5' : x.g ? 'z2' : 'z0'}">${x.g ? img(x.g) : '<svg class="ic"><use href="#star"/></svg>'}<b>${x.g ? nm(x.g) : `${x.from}–${x.to} звёзд`}</b><span>${pct(x.p)}</span>${x.g ? `<small>${money(cost(x.g))}</small>` : ''}</div>`).join('')}</div>`;
+function openFree(k = 'daily') {
+  cur = null; freeKind = k; const day = k === 'daily';
+  $('#dlg').innerHTML = `${topBar()}<div class="dh"><button class="rb" data-close aria-label="Назад"><svg viewBox="0 0 20 20"><path d="M12.500 4L6.500 10l6 6"/></svg></button><h2>${day ? 'Ежедневный кейс' : 'Кейс для друзей'}</h2></div>
    ${reels([freeStrip()])}
-   <div class="pad"><div class="cbar one"><button class="go" id="open"></button>${uiBar()}</div>${honest()}
-   <h3>Как забрать подарок</h3><ol><li>Пригласите двух друзей.</li><li>Каждый пополняет баланс минимум на ${friendStars} звёзд.</li><li>Сыграйте на подарок в кейсах. Выигрыш можно вывести, сам бесплатный подарок нельзя.</li></ol>
-   ${ttl('Выпадает один из этих')}${prizes(null, FREE)}${more(null)}</div>`;
+   <div class="pad"><div class="cbar one"><button class="go" id="open"></button>${uiBar()}</div>${day ? `<p class="shown">Бесплатно раз в день и без проигрыша. Шансы написаны ниже.</p>${ttl('Что может выпасть')}${dailyPrizes()}`
+    : `${honest()}<h3>Как забрать подарок</h3><ol><li>Пригласите двух друзей.</li><li>Каждый пополняет баланс минимум на ${friendStars} звёзд.</li><li>Сыграйте на подарок в кейсах. Выигрыш можно вывести, сам бесплатный подарок нельзя.</li></ol>${ttl('Выпадает один из этих')}${prizes(null, FREE)}`}${more(null)}</div>`;
   if (!$('#dlg').open) $('#dlg').showModal(); tgBack();
   $('#dlg').scrollTop = 0; idle(); label(); settle('#dlg');
+}
+async function playDaily() {
+  busy = true; label(); let x;
+  if (live) { try { const { g, b, n } = await call('daily'); x = { g, b, n }; } catch (e) { busy = false; label(); oops(e); return; } }
+  else { x = rollDaily(); S.daily = Date.now(); if (x.g) { x.b = anyBd(); S.inv.unshift({ g: x.g, b: x.b }); } else S.star += x.n; save(); label(); }
+  await spin([freeStrip(x)]);
+  busy = false; draw(); label(); const bear = x.g === TGB, sum = bear ? BEAR.sell : x.g && val(x.g);
+  $('#res').innerHTML = x.g ? `<div class="big" style="${bear ? '--a:#5b4a45;--b:#2a2024' : bd(x.b)}">${img(x.g)}</div><div class="pad"><h2>${nm(x.g)}</h2><p>${bear ? `Подарок Telegram за ${money(BEAR.worth)}` : `Цена ${money(sum)}`}. Он уже в «Подарках»: можно забрать себе или продать.</p><button class="go" data-ok>Забрать</button><div class="row"><button class="go alt" data-sellnow>Продать ${money(sum)}</button></div></div>`
+    : `<div class="big" style="--a:#5a4420;--b:#1c1718"><span class="disp">+${money(x.n)}</span></div><div class="pad"><h2>Звёзды на балансе</h2><p>Следующий бесплатный кейс через день</p><button class="go" data-ok>Забрать</button></div>`;
+  $('#res').showModal(); tgBack(); prize(x.g === DAILY_GIFT);
 }
 async function playFree() {
   if (freeLeft()) return; sound.wake();
   if (live && !S.accepted) { openRules(); return; }
+  if (freeKind === 'daily') return playDaily();
   busy = true; label(); let g, b, x;
   if (live) {
     try { ({ g, b } = await call('free')); } catch (e) { busy = false; label(); oops(e); return; }
@@ -318,7 +332,7 @@ async function playFree() {
     g = pick(FREE); b = anyBd(); x = { g, b, free: true };
     S.last = Date.now(); S.inv.unshift(x); unlock(); save(); label();
   }
-  await spin([freeStrip(g)]);
+  await spin([freeStrip({ g })]);
   busy = false; draw(); label();
   $('#res').innerHTML = `<div class="big" style="${bd(b)}">${img(g)}</div><div class="pad"><h2>${nm(g)}</h2><p>${x.ready ? 'Друзья уже есть, на подарок можно играть' : `Пригласите ${NEED} друзей с пополнением от ${friendStars} звёзд, чтобы сыграть на подарок`}</p><button class="go" data-goto="${x.ready ? 'gifts' : 'friends'}">${x.ready ? 'К моим подаркам' : 'Пригласить друзей'}</button><div class="row"><button class="go alt" data-ok>Позже</button></div></div>`;
   $('#res').showModal(); tgBack(); prize();
@@ -329,7 +343,7 @@ async function stake(i) {
   const x = S.inv[i];
   if (live) { if (!await act(() => call('stake', { id: x.id }))) return; } else { S.inv.splice(i, 1); S.bonus += val(x.g); save(); }
   go('cases'); toast(`${nm(x.g)} поставлен. Выберите кейс`); }
-setInterval(() => { document.querySelectorAll('[data-left]').forEach(e => { if (freeLeft()) e.textContent = clock(); else { draw(); label(); } }); }, 20000);
+setInterval(() => { document.querySelectorAll('[data-left]').forEach(e => { const k = e.dataset.left; if (freeLeft(k)) e.textContent = clock(k); else { draw(); label(); } }); }, 20000);
 
 // Предложение после выигрыша: сразу с условием, чем человек рискует
 const toUp = g => g.length && ONGAMES.includes('upgrade') ? `<div class="toup"><button class="go upgo" data-toup="${g.join(' ')}"><svg viewBox="0 0 24 24"><path d="M5 13l7-7 7 7M5 20l7-7 7 7"/></svg>В апгрейд</button><p>Можно поставить ${g.length > 1 ? 'эти подарки' : 'его'} на подарок дороже. Если мимо, ${g.length > 1 ? 'они пропадут' : 'он пропадёт'}.</p></div>` : '';
@@ -481,12 +495,12 @@ document.addEventListener('click', e => {
   else if (d.sum) { sum = +d.sum; openPay(); }
   else if (t.id === 'paygo') pay();
   else if (t.id === 'cur') openPay();
-  else if ('free' in d) openFree();
+  else if ('free' in d) { if (!busy) openFree(d.free || 'daily'); }
   else if (d.goto) { $('#res').close(); $('#dlg').close(); go(d.goto); }
   else if (d.stake) stake(+d.stake);
   else if ('invite' in d) invite();
   else if ('demof' in d) { S.friends++; const was = S.inv.filter(x => x.ready).length; unlock(); save(); draw(); toast(S.inv.filter(x => x.ready).length > was ? 'Подарок открыт, он в «Моих подарках»' : 'Друг засчитан'); }
-  else if ('demot' in d) { S.last = 0; save(); draw(); toast('Бесплатный кейс снова доступен'); }
+  else if ('demot' in d) { S.last = S.daily = 0; save(); draw(); toast('Бесплатные кейсы снова доступны'); }
 });
 document.addEventListener('input', e => {
   if (e.target.id !== 'own') return;

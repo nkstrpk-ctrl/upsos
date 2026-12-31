@@ -45,7 +45,12 @@ function game(rate) {
 function roll(c) { let r = rnd(); for (const x of c.gifts) if ((r -= x.p) < 0) return x.g; return c.half ? c.gifts[1].g : bear(c) ? TGB : null; }
 const anyBd = () => pick([...BACKDROPS.keys()]); // любой фон, шансы равные
 
-// Ежедневный бесплатный кейс: выпадает один из этих подарков, каждый дороже $6.
+// Кейс для друзей: выпадает один из этих подарков, каждый дороже $6. Крутить можно раз в два дня.
 const FREE = ['swagbag', 'springbasket', 'winterwreath', 'snoopdogg', 'gingercookie', 'inputkey'];
-const DAY = 864e5, NEED = 2; // сколько друзей нужно на один подарок
+const DAY = 864e5, FREE_WAIT = 2 * DAY, NEED = 2; // сколько друзей нужно на один подарок
+// Ежедневный кейс для всех, без проигрыша: самый дешёвый подарок, мишка или звёзды. Внутри каждой строки все числа равновероятны.
+const DAILY_GIFT = Object.keys(GIFTS).sort((a, b) => GIFTS[a][1] - GIFTS[b][1])[0];
+const DAILY = [{ g: DAILY_GIFT, p: .05 }, { g: TGB, p: .25 }, { from: 26, to: 50, p: .07 }, { from: 11, to: 25, p: .18 }, { from: 1, to: 10, p: .45 }];
+if (Math.abs(DAILY.reduce((a, x) => a + x.p, 0) - 1) > 1e-9) throw new Error('Шансы ежедневного кейса не складываются в 100%');
+function rollDaily() { let r = rnd(); const x = DAILY.find(x => (r -= x.p) < 0) || DAILY.at(-1); return x.g ? { g: x.g } : { n: x.from + Math.floor(rnd() * (x.to - x.from + 1)) }; }
 if (FREE.some(g => GIFTS[g][1] * GRAM_USD < 6)) throw new Error('В бесплатном кейсе есть подарок дешевле $6');
