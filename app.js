@@ -60,7 +60,11 @@ const oops = e => e.sub ? openSub() : toast(e.message); // без подписк
 async function act(f) { if (busy) return; busy = true; try { return await f() ?? true; } catch (e) { oops(e); } finally { busy = false; if ($('#open')) label(); } }
 
 
-const money = n => `<svg class="ic"><use href="#star"/></svg>${n.toLocaleString('ru-RU')}`;
+const starSum = n => `<svg class="ic"><use href="#star"/></svg>${n.toLocaleString('ru-RU')}`;
+// Сумма в том виде, который выбран в настройках. Курс звезды тот же, по которому считаются цены подарков
+const gramOf = n => { const x = n * rate / GRAM_USD; return x.toLocaleString('ru-RU', { maximumFractionDigits: x < 10 ? 2 : x < 1000 ? 1 : 0 }); };
+const usdOf = n => { const x = n * rate, d = x < .1 && x > 0 ? 3 : 2; return '$' + x.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: d }).replace(',', '.'); };
+const money = n => ui.cur === 'gram' ? `<svg class="ic"><use href="#gram"/></svg>${gramOf(n)}` : ui.cur === 'usd' ? usdOf(n) : starSum(n);
 const img = (g, cls = '') => `<img src="${g === TGB ? bearPic : `img/${g}.webp`}" alt="" decoding="async" class="${g === TGB ? 'tgb ' : ''}${cls}">`;
 // Картинку мишки отдаёт сам Telegram через наш сервер (src/pic.js). Маленькая приходит сразу, чёткая один раз собирается из анимации и запоминается.
 let bearPic = `${API}/pic/${BEAR.id}`;
@@ -119,7 +123,7 @@ const giftBar = () => `<div class="bar3"><button data-gifts="send"><svg viewBox=
 // Фильтр кейсов: поиск, тематика, сортировка по цене
 const flt = { sec: null, q: null, sort: 0 }, SORTS = ['По темам', 'Сначала дешёвые', 'Сначала дорогие'];
 const low1 = t => t.toLowerCase().replaceAll('ё', 'е');
-const found = c => { const q = low1((flt.q || '').trim()); return !q || low1(c.name).includes(q) || low1(c.sec).includes(q) || c.gifts.some(x => low1(nm(x.g)).includes(q)); };
+const found = c => { const q = low1((flt.q || '').trim()); return !q || low1(c.name).includes(q) || low1(c.sec).includes(q) || low1(tr(c.name)).includes(q) || low1(tr(c.sec)).includes(q) || c.gifts.some(x => low1(nm(x.g)).includes(q)); };
 const caseList = () => {
   const l = CASES.filter(c => (flt.sec === null || c.sec === SECTIONS[flt.sec][0]) && found(c)); if (!l.length) return '<div class="empty" style="padding:36px 0"><p>Таких кейсов нет.</p><button class="go alt" data-freset>Показать все</button></div>';
   if (flt.sort) return `<section><h2>${SORTS[flt.sort]}</h2><div class="grid">${l.sort((a, b) => (a.price - b.price) * (flt.sort === 1 ? 1 : -1)).map(card).join('')}</div></section>`;
@@ -385,13 +389,13 @@ ${x ? `Мне выпал ${nm(x.g)} в UPSOS` : 'Хочу забрать под�
 🔞 Только 18+. Это азартная игра, звёзды можно проиграть.`; };
 function invite() {
   if (!live) return toast('Сейчас демо: звёзды ненастоящие, звать друзей пока некуда');
-  TG.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(`https://t.me/${BOT}?startapp=ref_${me}`)}&text=${encodeURIComponent(inviteText())}`);
+  TG.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(`https://t.me/${BOT}?startapp=ref_${me}`)}&text=${encodeURIComponent(tr(inviteText()))}`);
 }
 
 // ---------- Пополнение ----------
 const SUMS = [50, 250, 500, 1000, 2500, 5000], MAX = 10000;
 let sum = 500, waiting = false;
-const cin = n => money(n);
+const cin = n => starSum(n); // пополнение: только звёзды, ровно столько спишет Telegram
 let payStep = 0; // 0: выбор способа, 1: сумма в звёздах
 const CHEV = '<i class="chev"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></i>';
 function openPay(step) {
@@ -405,7 +409,7 @@ function openPay(step) {
     <button class="go" id="paygo" ${payOk() && !waiting ? '' : 'disabled'}>${payLabel()}</button><p class="how">${live ? 'Откроется окно оплаты Telegram. Звёзды на балансе нельзя вывести, вывести можно выигранные подарки.' : 'Это демо: звёзды не списываются, баланс игровой.'}</p>`
     : `<button class="pway" data-pstep="1"><svg class="ic"><use href="#star"/></svg><span><b>Telegram Stars</b><small>Оплата прямо в Telegram</small></span>${CHEV}</button>
     <button class="pway" data-pgift><em><svg viewBox="0 0 24 24"><path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C8 7 6.500 5.500 7.500 4S11 4 12 7c1-3 3.500-4.500 4.500-3S16 7 12 7z"/></svg></em><span><b>Подарки Telegram</b><small>Пришлите свой подарок, добавим его вам</small></span>${CHEV}</button>
-    ${S.ops.length ? `<h3>Последние пополнения</h3>${S.ops.map(o => `<div class="pr op"><div>${o.refunded ? 'Возвращено' : 'Звёзды'}<small>${new Date(o.t).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</small></div><b>${o.refunded ? '' : '+'}${cin(o.n)}</b></div>`).join('')}` : ''}`}</div>`;
+    ${S.ops.length ? `<h3>Последние пополнения</h3>${S.ops.map(o => `<div class="pr op"><div>${o.refunded ? 'Возвращено' : 'Звёзды'}<small>${new Date(o.t).toLocaleString(ui.lang === 'en' ? 'en-GB' : 'ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</small></div><b>${o.refunded ? '' : '+'}${cin(o.n)}</b></div>`).join('')}` : ''}`}</div>`;
   if (!$('#pay').open) $('#pay').showModal();
   tgBack();
 }
