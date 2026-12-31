@@ -369,7 +369,7 @@ async function withdraw(i) {
 }
 // Чат с аккаунтом выдачи: сообщение уже набрано, в нём номер заявки и номер игрока
 function writeGifter(id) {
-  const x = S.inv.find(v => String(v.id) === id), t = x ? `Привет! Забираю подарок из UPSOS.\nЗаявка №${x.id}: ${nm(x.g)}\nМой номер: ${me}` : `Привет! Хочу прислать подарок в UPSOS и получить звёзды на баланс.\nМой номер: ${me}`, url = `https://t.me/${GIFTER}?text=${encodeURIComponent(t)}`;
+  const x = S.inv.find(v => String(v.id) === id), t = x ? `Привет! Забираю подарок из UPSOS.\nЗаявка №${x.id}: ${nm(x.g)}\nМой номер: ${me}` : `Привет! Хочу прислать подарок в UPSOS и добавить его на баланс.\nМой номер: ${me}`, url = `https://t.me/${GIFTER}?text=${encodeURIComponent(t)}`;
   TG ? TG.openTelegramLink(url) : window.open(url, '_blank', 'noopener');
 }
 // Приглашение. Условия написаны целиком: друг тратит настоящие звёзды и должен знать об этом до перехода
@@ -404,7 +404,7 @@ function openPay(step) {
     <label class="own" for="own">Своя сумма<input id="own" inputmode="numeric" autocomplete="off" value="${sum}"></label>
     <button class="go" id="paygo" ${payOk() && !waiting ? '' : 'disabled'}>${payLabel()}</button><p class="how">${live ? 'Откроется окно оплаты Telegram. Звёзды на балансе нельзя вывести, вывести можно выигранные подарки.' : 'Это демо: звёзды не списываются, баланс игровой.'}</p>`
     : `<button class="pway" data-pstep="1"><svg class="ic"><use href="#star"/></svg><span><b>Telegram Stars</b><small>Оплата прямо в Telegram</small></span>${CHEV}</button>
-    <button class="pway" data-pgift><em><svg viewBox="0 0 24 24"><path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C8 7 6.500 5.500 7.500 4S11 4 12 7c1-3 3.500-4.500 4.500-3S16 7 12 7z"/></svg></em><span><b>Подарки Telegram</b><small>Пришлите свой подарок, зачислим звёзды</small></span>${CHEV}</button>
+    <button class="pway" data-pgift><em><svg viewBox="0 0 24 24"><path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C8 7 6.500 5.500 7.500 4S11 4 12 7c1-3 3.500-4.500 4.500-3S16 7 12 7z"/></svg></em><span><b>Подарки Telegram</b><small>Пришлите свой подарок, добавим его вам</small></span>${CHEV}</button>
     ${S.ops.length ? `<h3>Последние пополнения</h3>${S.ops.map(o => `<div class="pr op"><div>${o.refunded ? 'Возвращено' : 'Звёзды'}<small>${new Date(o.t).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</small></div><b>${o.refunded ? '' : '+'}${cin(o.n)}</b></div>`).join('')}` : ''}`}</div>`;
   if (!$('#pay').open) $('#pay').showModal();
   tgBack();

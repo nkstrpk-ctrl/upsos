@@ -218,8 +218,8 @@ async function doUpgrade() {
     if (!calm) await new Promise(ok => {
       w.classList.add('run'); const t0 = performance.now(); let tick = -1;
       const step = () => {
-        if (!a.isConnected) return ok(); const t = Math.min(1, (performance.now() - t0) / long), k = 1 - (1 - t) ** 4, deg = from + (end - from) * k, rad = deg * Math.PI / 180, [x, y] = fx.at(w), R = w.offsetWidth * .43;
-        a.style.rotate = deg + 'deg'; if (t < .97) fx.trail([x + Math.sin(rad) * R, y - Math.cos(rad) * R], ['#ffffff', '#f5cf5f', '#ffd98a']);
+        if (!a.isConnected) return ok(); const t = Math.min(1, (performance.now() - t0) / long), k = 1 - (1 - t) ** 4, deg = from + (end - from) * k;
+        a.style.rotate = deg + 'deg';
         const n = Math.floor(deg / 12); if (n !== tick) { tick = n; sound.tick(.3 + .5 * k); } t < 1 ? requestAnimationFrame(step) : ok();
       }; step();
     });
@@ -298,7 +298,7 @@ async function arenaDo(act, body) { if (busy) return; busy = true; goLabel(); tr
 // ---------- Подарки: прислать, продать, вывести ----------
 function openGifts(mode) {
   G = null; gen++; cur = null; const list = S.inv.map((x, i) => [x, i]).filter(([x]) => !x.free && x.status !== 'out'), sell = mode === 'sell';
-  const send = live ? `<ol><li>Напишите аккаунту @${GIFTER}: в сообщении уже будет ваш номер.</li><li>В своём профиле выберите подарок, нажмите «Передать» и укажите @${GIFTER}. За передачу Telegram берёт около 25 звёзд.</li><li>Звёзды зачисляет человек, поэтому они приходят не сразу. Бот пришлёт сообщение.</li></ol><button class="go" data-owner="">Написать @${GIFTER}</button>` : `<p class="how">В демо-версии подарки не принимаются. Когда игра на звёзды откроется, подарок можно будет прислать аккаунту @${GIFTER}, и он зачислит звёзды.</p>`;
+  const send = live ? `<ol><li>Напишите аккаунту @${GIFTER}: в сообщении уже будет ваш номер.</li><li>В своём профиле выберите подарок, нажмите «Передать» и укажите @${GIFTER}. За передачу Telegram берёт около 25 звёзд.</li><li>Подарок добавляет человек, поэтому это не мгновенно. Бот пришлёт сообщение, и подарок появится в разделе «Подарки».</li></ol><button class="go" data-owner="">Написать @${GIFTER}</button>` : `<p class="how">В демо-версии подарки не принимаются. Когда игра на звёзды откроется, подарок можно будет прислать аккаунту @${GIFTER}, и он появится у вас в разделе «Подарки».</p>`;
   $('#dlg').innerHTML = `${head({ send: 'Прислать подарок', sell: 'Продать подарок', out: 'Вывести подарок' }[mode])}<div class="pad">${mode === 'send' ? `${send}<h3>За сколько купим</h3>${Object.keys(GIFTS).sort((a, b) => low(b) - low(a)).map(g => `<div class="pr"><div class="cell">${img(g)}</div><div>${nm(g)}</div><b>${money(Math.max(1, Math.floor(low(g) * buyPct / 100)))}</b></div>`).join('')}`
     : list.length ? list.map(([x, i]) => `<div class="pr"><div class="cell">${img(x.g)}</div><div>${nm(x.g)}<small>${sell ? x.dep ? 'Ваш подарок' : 'Выигрыш' : x.fee ? `Комиссия Telegram ${money(x.fee)}` : 'Без комиссии'}</small></div><button class="price" ${sell ? `data-sell="${i}"` : `data-out="${i}"`}>${sell ? money(worth(x)) : x.dep ? 'Забрать' : 'Вывести'}</button></div>`).join('') : nothing(sell ? 'Продавать пока нечего' : 'Выводить пока нечего')}</div>`;
   $('#dlg').dataset.gifts = mode; if (!$('#dlg').open) $('#dlg').showModal(); tgBack(); $('#dlg').scrollTop = 0;
