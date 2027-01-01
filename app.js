@@ -1,8 +1,9 @@
 const $ = s => document.querySelector(s);
 // Адрес сервера берётся из config.js. Без сервера или вне Telegram приложение работает как демо: баланс игровой и хранится в браузере.
 const TG = window.Telegram?.WebApp?.initData ? window.Telegram.WebApp : null;
-let rate, val, cost, low, CASES, FIFTY, ALL, CHEAPEST;
-const setRate = r => ({ rate, val, cost, low, CASES, FIFTY, ALL, CHEAPEST } = game(r));
+let rate, val, cost, low, CASES, FIFTY, FARM, ALL, CHEAPEST;
+const setRate = r => ({ rate, val, cost, low, CASES, FIFTY, FARM, ALL, CHEAPEST } = game(r));
+const pool = () => [...ALL, ...FARM]; // порядок такой же, как на сервере в playOne
 setRate(START_RATE);
 let live = false, friendStars = 250, minTopup = 50, rules = '', me = 0, owner = '', buyPct = 80;
 // bonus: ставка подарком в звёздах; friends: друзья, выполнившие условие и ещё не зачтённые; last: время бесплатной прокрутки
@@ -52,7 +53,7 @@ async function ask(act, body) {
   catch { throw new Error('Нет связи с сервером, попробуйте ещё раз'); }
   if (!r.ok) throw Object.assign(new Error(j.error || 'Сервер не ответил, попробуйте ещё раз'), { sub: j.sub });
   if (j.online) { online = j.online; if (!j.live) paintOnline(); }
-  if (j.live) { if (j.rate !== rate) { const i = cur ? ALL.indexOf(cur) : -1; setRate(j.rate); if (i >= 0) cur = ALL[i]; } S = { ...S, ...j.state }; ({ friendStars, minTopup, rules, me, reserve, owner, wins = [], buy: buyPct = 80 } = j); }
+  if (j.live) { if (j.rate !== rate) { const i = cur ? pool().indexOf(cur) : -1; setRate(j.rate); if (i >= 0) cur = pool()[i]; } S = { ...S, ...j.state }; ({ friendStars, minTopup, rules, me, reserve, owner, wins = [], buy: buyPct = 80 } = j); }
   return j;
 }
 const oops = e => e.sub ? openSub() : toast(e.message); // без подписки на канал вместо ошибки открывается приглашение
@@ -125,15 +126,16 @@ const flt = { sec: null, q: null, sort: 0 }, SORTS = ['По темам', 'Сна
 const low1 = t => t.toLowerCase().replaceAll('ё', 'е');
 const found = c => { const q = low1((flt.q || '').trim()); return !q || low1(c.name).includes(q) || low1(c.sec).includes(q) || low1(tr(c.name)).includes(q) || low1(tr(c.sec)).includes(q) || c.gifts.some(x => low1(nm(x.g)).includes(q)); };
 const caseList = () => {
-  const l = CASES.filter(c => (flt.sec === null || c.sec === SECTIONS[flt.sec][0]) && found(c)); if (!l.length) return '<div class="empty" style="padding:36px 0"><p>Таких кейсов нет.</p><button class="go alt" data-freset>Показать все</button></div>';
-  if (flt.sort) return `<section><h2>${SORTS[flt.sort]}</h2><div class="grid">${l.sort((a, b) => (a.price - b.price) * (flt.sort === 1 ? 1 : -1)).map(card).join('')}</div></section>`;
-  return SECTIONS.map(([s]) => [s, l.filter(c => c.sec === s)]).filter(x => x[1].length).map(([s, cs]) => `<section><h2>${s}</h2><div class="grid">${cs.map(card).join('')}</div></section>`).join('');
+  const l = CASES.filter(c => (flt.sec === null || (flt.sec === PREM ? prem().includes(c) : c.sec === SECTIONS[flt.sec][0])) && found(c)); if (!l.length) return '<div class="empty" style="padding:36px 0"><p>Таких кейсов нет.</p><button class="go alt" data-freset>Показать все</button></div>';
+  if (flt.sort) return `<section><h2>${SORTS[flt.sort]}</h2><div class="grid">${l.sort((a, b) => (a.price - b.price) * (flt.sort === 1 ? 1 : -1)).map(boxCard).join('')}</div></section>`;
+  return homeList(l);
 };
-const filterBar = () => `<div class="flt">${flt.q === null ? `<button class="fi" data-fq aria-label="Поиск"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l5 5"/></svg></button><div class="fchips" role="group" aria-label="Тематика"><button data-fs="" aria-pressed="${flt.sec === null}">Все</button>${SECTIONS.map(([s], i) => `<button data-fs="${i}" aria-pressed="${flt.sec === i}">${s}</button>`).join('')}</div>`
+const filterBar = () => `<div class="flt">${flt.q === null ? `<button class="fi" data-fq aria-label="Поиск"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l5 5"/></svg></button><div class="fchips" role="group" aria-label="Тематика"><button data-fs="" aria-pressed="${flt.sec === null}">Все</button><button class="pch" data-fs="${PREM}" aria-pressed="${flt.sec === PREM}">Премиум</button>${SECTIONS.map(([s], i) => `<button data-fs="${i}" aria-pressed="${flt.sec === i}">${s}</button>`).join('')}</div>`
   : `<label class="fq"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l5 5"/></svg><input id="fq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Кейс или подарок" aria-label="Поиск кейса" value="${esc(flt.q)}"></label><button class="fi" data-fx aria-label="Закрыть поиск"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`}<button class="fi ${flt.sort ? 'on' : ''}" data-fsort aria-label="${SORTS[flt.sort]}. Сменить порядок"><svg viewBox="0 0 24 24"><path d="M7 5v14M3.500 15.500L7 19l3.500-3.500M17 19V5M13.500 8.500L17 5l3.500 3.500"/></svg></button></div>`;
 const VIEWS = {
   cases: () => `${digest()}
     ${S.bonus ? `<p class="bonus">Ставка подарком: <b>${money(S.bonus)}.</b> Выберите любой кейс не дороже этой суммы.</p>` : ''}
+    ${homeTop()}
     ${filterBar()}
     <div id="caselist">${caseList()}</div>${note()}`,
   fifty: () => `<section><h2 style="font-size:26px;margin-top:20px">Это или это</h2><p style="margin:0 0 16px;color:var(--dim)">В каждом кейсе два подарка, и один из них выпадает всегда.</p><div class="grid">${FIFTY.map(card).join('')}</div></section>${note()}`,
@@ -178,7 +180,7 @@ const cell = (c, g) => g === TGB ? `<div class="cell mishka">${img(g)}</div>` : 
 // Под лентой: что выпадает, от дорогого к дешёвому, цвет карточки по цене подарка. Ниже другие кейсы
 const ttl = t => `<h3 class="ttl"><i></i>${t}<i></i></h3>`;
 // Карточка приза. Шанс появляется на ней по нажатию
-const pz = (cls, p, html) => `<button class="pz ${cls}" data-ch aria-pressed="false">${html}<em class="chp"><small>Шанс</small>${pct(p)}</em></button>`;
+const pz = (cls, p, html) => `<button class="pz ${cls}" data-ch aria-pressed="false">${html}<em class="chp"><small>Шанс</small>${pctLow(p)}</em></button>`;
 const bearCard = p => pz('z5', p, `${img(TGB)}<b>Мишка</b><span>${money(BEAR.worth)}</span>`);
 const pzCard = (c, g) => { const out = false, p = c ? c.gifts.find(x => x.g === g).p : 1 / FREE.length; return pz(`${tier(c, g).replace('t', 'z')} ${out ? 'gone' : ''}`, p, `${img(g)}<b>${nm(g)}</b><span>${out ? 'Закончился' : money(val(g))}</span>`); };
 const prizes = (c, list, extra = '') => `<div class="pzs ${c?.name === 'Чёрная карта' ? 'noir' : ''}">${[...list].sort((a, b) => val(b) - val(a)).map(g => pzCard(c, g)).join('')}${extra}</div>`;
@@ -200,7 +202,7 @@ let multi = 1; // сколько кейсов открываем за раз
 // Когда лента крутится, она целиком идёт по настоящим шансам кейса, меняются только расцветки. Шансы собраны в «Инструкции»: chances() в safety.js.
 const look = g => { const n = Math.floor(rnd() * ((LOOKS[g] || 0) + 1)); return n ? `${g}-${n}` : g; };
 // До открытия лента стоит и просто показывает, что есть в кейсе, по кругу
-function strip(c, g, done) { if (!done) { const l = [...c.gifts.map(x => x.g), ...(c.half ? [] : [bear(c) ? TGB : null])], k = Math.floor(rnd() * l.length); return Array.from({ length: WIN + TAIL }, (_, i) => { const x = l[(i + k) % l.length]; return cell(c, x && look(x)); }).join(''); } return Array.from({ length: WIN + TAIL }, (_, i) => { if (i === WIN && done) return cell(c, g); const x = roll(c); return cell(c, x && look(x)); }).join(''); }
+function strip(c, g, done) { if (!done) { const l = c.farm ? c.gifts.flatMap(x => [null, null, x.g, null, null]) : [...c.gifts.map(x => x.g), ...(c.half ? [] : [bear(c) ? TGB : null])], k = Math.floor(rnd() * l.length); return Array.from({ length: WIN + TAIL }, (_, i) => { const x = l[(i + k) % l.length]; return cell(c, x && look(x)); }).join(''); } return Array.from({ length: WIN + TAIL }, (_, i) => { if (i === WIN && done) return cell(c, g); const x = roll(c); return cell(c, x && look(x)); }).join(''); }
 // Подарок с обложки, которого в кейсе нет: об этом говорим сразу
 const honest = c => c?.face ? `<p class="shown">${EXTRA[c.face]} в этом кейсе нет.</p>` : '';
 // Ленты: одна на каждое открытие. Ячейка у стрелок крупнее, к краям они уменьшаются и тускнеют
@@ -225,7 +227,7 @@ const rebar = () => { const set = (s, h) => { const b = $(s); if (b) b.outerHTML
 // Игрок вернулся в приложение: подарок мог уже прийти
 document.addEventListener('visibilitychange', () => { if (live && !document.hidden && !busy && tab === 'gifts') call('state').then(() => draw()).catch(() => {}); });
 function openCase(i) {
-  cur = ALL[i]; multi = 1; const c = cur, p = c.price;
+  cur = pool()[i]; multi = 1; const c = cur, p = c.price; if (c.farm) return openFarm();
   $('#dlg').innerHTML = `${topBar()}<div class="dh"><button class="rb" data-close aria-label="Назад"><svg viewBox="0 0 20 20"><path d="M12.500 4L6.500 10l6 6"/></svg></button>${img(c.face || c.main, 'thumb')}<h2>${c.name}</h2><span class="price">${money(p)}</span></div>
    ${reels([strip(c)], reelStyle(c))}
    <div class="pad"><div class="cbar">${mulBar()}<button class="go" id="open"></button><button class="go duelgo" data-tobattle><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l10 10M20 4L10 14M6 12l6 6M18 12l-6 6M7 17l-3 3M17 17l3 3"/></svg>В батл</button>${uiBar()}</div>${honest(c)}
@@ -252,7 +254,7 @@ async function play() {
   sound.wake(); busy = true; label(); let list, stopped;
   if (live) {
     // Исходы выбирает и записывает сервер, приложение только показывает их
-    try { const j = await call('play', { i: ALL.indexOf(c), name: c.name, price: p, n: multi }); list = j.list || [j]; stopped = j.stopped; } catch (e) { busy = false; label(); oops(e); return; }
+    try { const j = await call('play', { i: pool().indexOf(c), name: c.name, price: p, n: multi }); list = j.list || [j]; stopped = j.stopped; } catch (e) { busy = false; label(); oops(e); return; }
   } else {
     list = Array.from({ length: multi }, () => {
       const g = roll(c), b = anyBd(), ret = g ? 0 : back(c);
@@ -489,6 +491,8 @@ document.addEventListener('click', e => {
   else if ('ch' in d) { const on = t.getAttribute('aria-pressed') === 'true'; document.querySelectorAll('.pz[aria-pressed=true]').forEach(e => e.setAttribute('aria-pressed', false)); t.setAttribute('aria-pressed', !on); }
   else if ('odds' in d) { if (!busy) openGuide(); }
   else if (d.multi) setMulti(+d.multi);
+  else if (d.boost) setBoost(+d.boost);
+  else if (d.bstep) setBoost(FARM.indexOf(cur) + +d.bstep);
   else if (d.ui) { ui[d.ui] = !ui[d.ui]; saveUi(); rebar(); if (d.ui === 'sound' && ui.sound) { sound.wake(); sound.land(); } }
   else if ('tobattle' in d) toBattle();
   else if ('accept' in d) act(() => call('accept')).then(ok => { if (ok) { $('#res').close(); toast('Готово, можно играть'); } });

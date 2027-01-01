@@ -127,9 +127,9 @@ const GUIDE = () => [
 ];
 // Шансы всех кейсов. В кейсе шанс виден по нажатию на подарок, здесь все сразу.
 // Если инструкцию открыли из кейса, его строка уже раскрыта
-const chances = () => { const row = (t, p) => `<li><span>${t}</span><b>${pct(p)}</b></li>`, box = (t, open, l) => `<details ${open ? 'open' : ''}><summary>${t}</summary><ul class="chl">${l}</ul></details>`, on = !!$('#open');
+const chances = () => { const row = (t, p) => `<li><span>${t}</span><b>${pctLow(p)}</b></li>`, box = (t, open, l) => `<details ${open ? 'open' : ''}><summary>${t}</summary><ul class="chl">${l}</ul></details>`, on = !!$('#open');
   return box('Ежедневный кейс', on && !cur && freeKind === 'daily', DAILY.map(x => row(x.g ? nm(x.g) : `${x.from}–${x.to} звёзд`, x.p)).join('')) + box('Кейс для друзей', on && !cur && freeKind === 'friends', FREE.map(g => row(nm(g), 1 / FREE.length)).join(''))
-    + ALL.map(c => box(`${c.name}, ${money(c.price)}`, on && c === cur, c.gifts.map(x => row(nm(x.g), x.p)).join('') + (c.half ? '' : row(bear(c) ? 'Мишка' : `Без подарка, ${back(c)} звёзд на баланс`, 1 - c.win)))).join(''); };
+    + pool().map(c => box(`${c.name}, ${money(c.price)}`, on && c === cur, c.gifts.map(x => row(nm(x.g), x.p)).join('') + (c.half ? '' : row(bear(c) ? 'Мишка' : `Без подарка, ${back(c)} звёзд на баланс`, 1 - c.win)))).join(''); };
 function openGuide() {
   $('#res').innerHTML = `<div class="safe"><div class="sh"><h2>Инструкция</h2><button class="rb" data-ok aria-label="Закрыть"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div><div class="sbody">${GUIDE().map(([t, l], i) => `<section><h3><i>${i + 1}</i>${t}</h3><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></section>`).join('')}<section class="chs"><h3><i>${GUIDE().length + 1}</i>Шансы в кейсах</h3>${chances()}</section><button class="go" data-ok>Понятно</button></div></div>`;
   $('#res').showModal(); $('#res').scrollTop = 0; tgBack();

@@ -12,9 +12,12 @@ const pick = a => a[Math.floor(rnd() * a.length)];
 const TGB = 'tgbear', BEAR = { id: '5884084605446784134', worth: 50, sell: 50 }, LOSS = 20; // LOSS: сколько звёзд приходит вместо мишки там, где его нет
 const known = g => g === TGB || Object.hasOwn(GIFTS, g);
 // В кейсе, где весь возврат меньше цены мишки, его дать нельзя: там на баланс приходит 20 звёзд, а в самых дешёвых 1% цены.
-const BEAR_FROM = 75, bear = c => !c.half && rtpOf(c) * c.price > BEAR.worth * 1.2;
-const back = c => bear(c) ? BEAR.worth : c.price > BEAR_FROM ? LOSS : Math.max(1, Math.round(c.price * BACK));
+const BEAR_FROM = 75, bear = c => !c.half && !c.farm && rtpOf(c) * c.price > BEAR.worth * 1.2;
+const back = c => c.farm ? FARM_BACK * c.farm : bear(c) ? BEAR.worth : c.price > BEAR_FROM ? LOSS : Math.max(1, Math.round(c.price * BACK));
 
+// Кейс «Фарм»: 20 звёзд, в нём все подарки из всех кейсов. Чаще всего выпадают звёзды, по 5 за каждые 20 поставленных.
+// Буст умножает и цену, и звёзды. Второе число: насколько редкие дорогие подарки, с бустом они выпадают чаще. Возврат у всех бустов 70%, как в кейсах.
+const FARM_PRICE = 20, FARM_BACK = 5, BOOSTS = [[1, -1.6], [2, -1.5], [3, -1.4], [5, -1.2], [10, -.8], [20, -.3], [50, .4], [100, 1]];
 const HALF_P = .3; // шанс на дорогой подарок в «Это или это»
 const HALF_COLORS = ['#e2761b', '#c9303e', '#2f6fd6', '#1a9a8c', '#6a4bd0', '#c79a12', '#e0528c'];
 // Цена округляется: до 5 звёзд у дешёвых, до 10 и 50 у дорогих
@@ -38,8 +41,15 @@ function game(rate) {
     if (!(val(small) < price && price < val(g))) throw new Error(`Это или это «${nm(g)}»: цена кейса должна быть между ценами подарков`);
     return { name: nm(g), price, color: HALF_COLORS[i % 7], win: 1, gifts: [{ g, p: HALF_P }, { g: small, p: 1 - HALF_P }], main: g, side: [small], half: true };
   });
-  const ALL = [...CASES, ...FIFTY];
-  return { rate, val, cost, low, CASES, FIFTY, ALL, CHEAPEST: Math.min(...ALL.map(c => c.price)) };
+  const ALL = [...CASES, ...FIFTY], every = [...new Set(CASES.flatMap(c => c.gifts.map(x => x.g)))];
+  const FARM = BOOSTS.map(([x, e0]) => {
+    const name = x === 1 ? 'Фарм' : `Фарм x${x}`, price = FARM_PRICE * x, b = FARM_BACK * x; let w, sw, win;
+    // При другом курсе подарки стоят другое число звёзд. Если подарок выпадал бы чаще чем в 45%, дорогих становится больше, а возврат остаётся тем же
+    for (let e = e0; e < 9; e += .1) { w = every.map(g => (val(g) / 1000) ** e); sw = w.reduce((a, b) => a + b); const mean = every.reduce((a, g, i) => a + w[i] / sw * val(g), 0); win = (CASE_RTP * price - b) / (mean - b); if (win > 0 && win < .45) break; }
+    if (!(win > 0 && win < 1)) throw new Error(`Кейс «${name}»: шанс на подарок не сходится`);
+    return { name, price, farm: x, color: '#3fae6a', win, gifts: every.map((g, i) => ({ g, p: win * w[i] / sw })).sort((a, b) => val(b.g) - val(a.g)), main: 'blingbinky', side: [] };
+  });
+  return { rate, val, cost, low, CASES, FIFTY, FARM, ALL, CHEAPEST: Math.min(...ALL.map(c => c.price)) };
 }
 
 // Один розыгрыш: null означает «без подарка», вместо проигрыша в большинстве кейсов мишка
