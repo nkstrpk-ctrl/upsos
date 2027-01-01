@@ -437,7 +437,7 @@ function paidDone(n) { draw(); label(); openPay(); $('#pay').scrollTop = 0; toas
 
 // ---------- Правила и возраст ----------
 function openRules() {
-  $('#res').innerHTML = `<div class="pad" style="text-align:left"><h2>Правила UPSOS</h2><p class="rules-text"></p>${S.accepted ? '<button class="go" data-ok>Понятно</button>' : '<button class="go" data-accept>Мне есть 18, принимаю</button><div class="row"><button class="go alt" data-ok>Отмена</button></div>'}</div>`;
+  $('#res').innerHTML = `<div class="pad rl"><h2>Правила UPSOS</h2><p class="rules-text"></p>${S.accepted ? '<button class="go" data-ok>Понятно</button>' : '<button class="go" data-accept>Мне есть 18, принимаю</button><div class="row"><button class="go alt" data-ok>Отмена</button></div>'}</div>`;
   $('.rules-text').textContent = rules;
   $('#res').showModal(); tgBack();
 }

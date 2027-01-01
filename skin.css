@@ -354,3 +354,6 @@ body::before{background:url(img/wall.svg) 50% 0/520px,radial-gradient(90% 60% at
   #nav em{z-index:2;top:-1px;left:auto;right:1px;min-width:17px;padding:0 4px;font:700 11px/17px Onest;background:#ffce3a;color:#35110a;box-shadow:0 0 0 2px #45182699}
   main.wrap{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
 }
+
+/* ---------- Окно правил: текст прокручивается, кнопки всегда на экране ---------- */
+.rl{display:flex;flex-direction:column;box-sizing:border-box;text-align:left;max-height:calc(100vh - 140px);max-height:calc(100dvh - 140px)}.rl>*{flex:none}.rl>.rules-text{flex:0 1 auto;min-height:60px;overflow-y:auto;-webkit-overflow-scrolling:touch;white-space:pre-line}

@@ -684,5 +684,10 @@ const EN = {
  "звёзд, чтобы забрать подарок": "stars to get the gift",
  "4. Подарок из кейса для друзей можно вывести или поставить в игре, когда два друга пополнят баланс. Продать его за звёзды нельзя.": "4. A gift from the friends case can be withdrawn or staked once two friends top up. It cannot be sold for stars.",
  "Соберите три или четыре одинаковых подарка подряд слева направо. Леденец UPSOS заменяет любой подарок и удваивает линию. В среднем возвращается 80%.": "Get three or four identical gifts in a row from left to right. The UPSOS lollipop replaces any gift and doubles the line. The average return is 80%.",
- "Леденец падает по гвоздикам. Чем дальше от середины, тем больше множитель. В среднем возвращается 80%.": "A lollipop falls through the pegs. The further from the middle, the higher the multiplier. The average return is 80%."
+ "Леденец падает по гвоздикам. Чем дальше от середины, тем больше множитель. В среднем возвращается 80%.": "A lollipop falls through the pegs. The further from the middle, the higher the multiplier. The average return is 80%.",
+ "1. Только 18+. Это азартная игра: в среднем игрок получает меньше, чем ставит.": "1. 18+ only. This is gambling: on average a player gets back less than they bet.",
+ "2. Звёзды с баланса вывести нельзя, выигранные подарки можно.": "2. Stars on the balance cannot be withdrawn, gifts you win can.",
+ "3. Проигранное не возвращается.": "3. Losses are not returned.",
+ "4. Полные правила: команда /terms в боте.": "4. Full rules: the /terms command in the bot.",
+ "Вопросы: @": "Questions: @"
 };
