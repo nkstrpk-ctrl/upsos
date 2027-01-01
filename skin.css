@@ -357,3 +357,6 @@ body::before{background:url(img/wall.svg) 50% 0/520px,radial-gradient(90% 60% at
 
 /* ---------- Окно правил: текст прокручивается, кнопки всегда на экране ---------- */
 .rl{display:flex;flex-direction:column;box-sizing:border-box;text-align:left;max-height:calc(100vh - 140px);max-height:calc(100dvh - 140px)}.rl>*{flex:none}.rl>.rules-text{flex:0 1 auto;min-height:60px;overflow-y:auto;-webkit-overflow-scrolling:touch;white-space:pre-line}
+
+/* ---------- Кнопка «Вывод» в подарках ---------- */
+.bar3.wd{grid-template-columns:1fr 1fr}.bar3 .wdb{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;font-size:18px}.bar3.wd button:not(.wdb){background:#352c30!important}

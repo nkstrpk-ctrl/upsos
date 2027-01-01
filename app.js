@@ -118,7 +118,7 @@ const pileBg = c => `radial-gradient(circle at 50% 44%,${mixTo(c.color, 255, .62
 // Карточка кейса: тёмная плитка, один мягкий свет, подарки, название и цена. Все подарки на ней действительно выпадают
 const card = c => lazy(`<button class="gm cz ${c.half ? 'dv' : ''} ${sold(c) ? 'sold' : ''}" data-case="${ALL.indexOf(c)}" style="--c:${c.color}"><span class="cb">${c.half ? `${img(c.main, 'm1')}${img(c.side[0], 'm2')}` : `${img(c.main, 'm0')}${c.side.map((g, i) => img('t/' + g, 'q' + (i + 1))).join('')}`}</span><b>${c.name}</b><span class="price">${sold(c) ? 'Скоро будет' : money(c.price)}</span></button>`);
 
-const giftBar = () => `<div class="bar3"><button data-gifts="send"><svg viewBox="0 0 24 24"><path d="M12 4v12M6 11l6 6 6-6M4 21h16"/></svg>Прислать</button><button data-gifts="sell"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8zM8 9h.01"/></svg>Продать</button><button data-gifts="out"><svg viewBox="0 0 24 24"><path d="M12 17V4M6 10l6-6 6 6M4 21h16"/></svg>Вывести</button></div>`;
+const giftBar = () => `<div class="bar3 wd"><button data-gifts="out" class="wdb"><svg viewBox="0 0 24 24"><path d="M12 17V4M6 10l6-6 6 6M4 21h16"/></svg>Вывод</button><button data-gifts="send"><svg viewBox="0 0 24 24"><path d="M12 4v12M6 11l6 6 6-6M4 21h16"/></svg>Прислать</button><button data-gifts="sell"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8zM8 9h.01"/></svg>Продать</button></div>`;
 // Фильтр кейсов по цене и тематике
 // Фильтр кейсов: поиск, тематика, сортировка по цене
 const flt = { sec: null, q: null, sort: 0 }, SORTS = ['По темам', 'Сначала дешёвые', 'Сначала дорогие'];
@@ -370,10 +370,12 @@ async function withdraw(i) {
   draw(); refreshGifts();
   $('#res').innerHTML = `<div class="big" style="${bd(x.b)}">${img(x.g)}</div><div class="pad"><h2>Заявка №${x.id}</h2><p>Напишите аккаунту @${GIFTER}, и он передаст вам ${nm(x.g)}. Подарки отдаёт человек, поэтому это не мгновенно.</p><button class="go" data-owner="${x.id}">Написать @${GIFTER}</button><div class="row"><button class="go alt" data-ok>Позже</button></div></div>`;
   if (!$('#res').open) $('#res').showModal(); tgBack();
+  if (TG) writeGifter(String(x.id)); // чат открывается сразу, окно с заявкой остаётся на случай, если его закрыли
 }
 // Чат с аккаунтом выдачи: сообщение уже набрано, в нём номер заявки и номер игрока
+const nick = () => { const n = TG?.initDataUnsafe?.user?.username; return n ? `\nМой ник: @${n}` : ''; };
 function writeGifter(id) {
-  const x = S.inv.find(v => String(v.id) === id), t = x ? `Привет! Забираю подарок из UPSOS.\nЗаявка №${x.id}: ${nm(x.g)}\nМой номер: ${me}` : `Привет! Хочу прислать подарок в UPSOS и добавить его на баланс.\nМой номер: ${me}`, url = `https://t.me/${GIFTER}?text=${encodeURIComponent(t)}`;
+  const x = S.inv.find(v => String(v.id) === id), t = x ? `Привет! Забираю подарок из UPSOS.\nЗаявка №${x.id}: ${nm(x.g)}${nick()}\nМой номер: ${me}` : `Привет! Хочу прислать подарок в UPSOS и добавить его на баланс.\nМой номер: ${me}`, url = `https://t.me/${GIFTER}?text=${encodeURIComponent(t)}`;
   TG ? TG.openTelegramLink(url) : window.open(url, '_blank', 'noopener');
 }
 // Приглашение. Условия написаны целиком: друг тратит настоящие звёзды и должен знать об этом до перехода

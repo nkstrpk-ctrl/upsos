@@ -689,5 +689,8 @@ const EN = {
  "2. Звёзды с баланса вывести нельзя, выигранные подарки можно.": "2. Stars on the balance cannot be withdrawn, gifts you win can.",
  "3. Проигранное не возвращается.": "3. Losses are not returned.",
  "4. Полные правила: команда /terms в боте.": "4. Full rules: the /terms command in the bot.",
- "Вопросы: @": "Questions: @"
+ "Вопросы: @": "Questions: @",
+ "Вывод": "Withdraw",
+ "Выберите подарок. Откроется чат с @": "Choose a gift. A chat will open with @",
+ ", сообщение с номером заявки уже будет написано. Звёзды на балансе нужны для игры, вывести их нельзя.": ", and the message with your request number will already be written. Stars on the balance are for playing and cannot be withdrawn."
 };
