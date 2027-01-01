@@ -180,7 +180,7 @@ const ttl = t => `<h3 class="ttl"><i></i>${t}<i></i></h3>`;
 // Карточка приза. Шанс появляется на ней по нажатию
 const pz = (cls, p, html) => `<button class="pz ${cls}" data-ch aria-pressed="false">${html}<em class="chp"><small>Шанс</small>${pct(p)}</em></button>`;
 const bearCard = p => pz('z5', p, `${img(TGB)}<b>Мишка</b><span>${money(BEAR.worth)}</span>`);
-const pzCard = (c, g) => { const out = reserve?.out.includes(g), p = c ? c.gifts.find(x => x.g === g).p : 1 / FREE.length; return pz(`${tier(c, g).replace('t', 'z')} ${out ? 'gone' : ''}`, p, `${img(g)}<b>${nm(g)}</b><span>${out ? 'Закончился' : money(val(g))}</span>`); };
+const pzCard = (c, g) => { const out = false, p = c ? c.gifts.find(x => x.g === g).p : 1 / FREE.length; return pz(`${tier(c, g).replace('t', 'z')} ${out ? 'gone' : ''}`, p, `${img(g)}<b>${nm(g)}</b><span>${out ? 'Закончился' : money(val(g))}</span>`); };
 const prizes = (c, list, extra = '') => `<div class="pzs ${c?.name === 'Чёрная карта' ? 'noir' : ''}">${[...list].sort((a, b) => val(b) - val(a)).map(g => pzCard(c, g)).join('')}${extra}</div>`;
 // Шесть кейсов: сначала та же тематика, потом ближайшие по цене
 const others = c => { const p = c?.price ?? 0, far = x => Math.abs(x.price - p) + (c && x.sec !== c.sec ? 1e6 : 0); return (c?.half ? FIFTY : CASES).filter(x => x !== c && !sold(x)).sort((a, b) => far(a) - far(b)).slice(0, 6); };
