@@ -1,71 +1,100 @@
-// Цены в TON на 28.12.2026: [название, средняя цена сделки за неделю, минимальная цена на рынке]. Источник: ygift.app
+// Минимальные цены на рынке в GRAM на 02.01.2027: [название, цена для расчёта, минимальная цена]. Источник: floorprice.is
 const GIFTS = {
-  lootbag:['Loot Bag',256.21,207], lowrider:['Low Rider',136.22,119.29], voodoodoll:['Voodoo Doll',103.06,83.64], diamondring:['Diamond Ring',73.07,59.8],
-  toybear:['Toy Bear',60.42,49], rarebird:['Rare Bird',60.5,44.51], skystilettos:['Sky Stilettos',58.03,43.58], trappedheart:['Trapped Heart',34.22,30],
-  snoopcigar:['Snoop Cigar',32.26,27], valentinebox:['Valentine Box',28.56,24.04], crystalball:['Crystal Ball',27.06,23.01], recordplayer:['Record Player',27.31,22.92],
-  lovecandle:['Love Candle',24.95,20], bunnymuffin:['Bunny Muffin',21.25,17], berrybox:['Berry Box',19.03,17.19], hangingstar:['Hanging Star',22.7,17.37],
-  jinglebells:['Jingle Bells',20.81,15.77], mythmask:['Myth Mask',22.75,15.53], evileye:['Evil Eye',21.25,15], joyfulbundle:['Joyful Bundle',19.72,16.2],
-  snowglobe:['Snow Globe',18.66,14.69], jollychimp:['Jolly Chimp',19.25,13.73], santahat:['Santa Hat',15.75,13.62], lightsword:['Light Sword',15.59,13],
-  inputkey:['Input Key',17.22,10.87], gingercookie:['Ginger Cookie',13.07,10.79], snoopdogg:['Snoop Dogg',14.45,11], winterwreath:['Winter Wreath',12.23,10.15],
-  springbasket:['Spring Basket',17,10.47], swagbag:['Swag Bag',14.24,9.79], stellarrocket:['Stellar Rocket',14.79,8.89], victorymedal:['Victory Medal',13.83,8.31],
-  jesterhat:['Jester Hat',12.67,8.23], xmasstocking:['Xmas Stocking',9.09,8.28], candycane:['Candy Cane',9.45,8.48], easteregg:['Easter Egg',10.36,8.29],
-  hypnolollipop:['Hypno Lollipop',11.55,8.35], bigyear:['Big Year',9.38,8], moodpack:['Mood Pack',12.47,8.2], jackinthebox:['Jack-in-the-Box',9.97,8.28],
-  instantramen:['Instant Ramen',8.87,8], chillflame:['Chill Flame',9.04,7.92], happybrownie:['Happy Brownie',9.92,8.22], lolpop:['Lol Pop',9.35,8],
-  whipcupcake:['Whip Cupcake',9.5,8.29], lunarsnake:['Lunar Snake',8.76,8.27], snakebox:['Snake Box',8.69,7.8], poolfloat:['Pool Float',9.63,8],
-  icecream:['Ice Cream',10.82,8.28], vicecream:['Vice Cream',9.23,8], tamagadget:['Tama Gadget',11.75,8.29]
+  resistancedog:["Resistance Dog",712.5,712.5], durovscap:["Durov's Cap",599.9,599.9], preciouspeach:["Precious Peach",397.8,397.8], scaredcat:["Scared Cat",359.0,359.0],
+  heroichelmet:["Heroic Helmet",268.0,268.0], durovsglasses:["Durov's Glasses",245.0,245.0], lootbag:["Loot Bag",235.5,235.5], westsidesign:["Westside Sign",222.0,222.0],
+  nailbracelet:["Nail Bracelet",218.3,218.3], astralshard:["Astral Shard",194.0,194.0], mightyarm:["Mighty Arm",187.7,187.7], hoarsehorse:["Hoarse Horse",183.6,183.6],
+  lowrider:["Low Rider",144.5,144.5], perfumebottle:["Perfume Bottle",130.0,130.0], iongem:["Ion Gem",123.1,123.1], minioscar:["Mini Oscar",123.0,123.0],
+  artisanbrick:["Artisan Brick",119.0,119.0], swisswatch:["Swiss Watch",111.8,111.8], gemsignet:["Gem Signet",98.0,98.0], magicpotion:["Magic Potion",97.0,97.0],
+  voodoodoll:["Voodoo Doll",85.8,85.8], sharptongue:["Sharp Tongue",79.0,79.0], vintagecigar:["Vintage Cigar",76.8,76.8], kissedfrog:["Kissed Frog",75.0,75.0],
+  bondedring:["Bonded Ring",70.5,70.5], diamondring:["Diamond Ring",68.9,68.9], nekohelmet:["Neko Helmet",68.2,68.2], genielamp:["Genie Lamp",60.6,60.6],
+  signetring:["Signet Ring",60.1,60.1], toybear:["Toy Bear",55.0,55.0], eternalrose:["Eternal Rose",54.7,54.7], electricskull:["Electric Skull",51.6,51.6],
+  rarebird:["Rare Bird",49.4,49.4], skystilettos:["Sky Stilettos",45.4,45.4], blingbinky:["Bling Binky",42.5,42.5], cupidcharm:["Cupid Charm",39.7,39.7],
+  valentinebox:["Valentine Box",35.0,35.0], trappedheart:["Trapped Heart",34.9,34.9], snoopcigar:["Snoop Cigar",32.2,32.2], lovepotion:["Love Potion",30.0,30.0],
+  ionicdryer:["Ionic Dryer",29.8,29.8], crystalball:["Crystal Ball",27.0,27.0], recordplayer:["Record Player",24.9,24.9], madpumpkin:["Mad Pumpkin",24.0,24.0],
+  skullflower:["Skull Flower",23.3,23.3], lovecandle:["Love Candle",23.1,23.1], sleighbell:["Sleigh Bell",22.9,22.9], flyingbroom:["Flying Broom",21.9,21.9],
+  luckylocket:["Lucky Locket",21.8,21.8], tophat:["Top Hat",20.0,20.0], hangingstar:["Hanging Star",19.6,19.6], berrybox:["Berry Box",19.5,19.5],
+  sakuraflower:["Sakura Flower",19.2,19.2], joyfulbundle:["Joyful Bundle",19.0,19.0], bunnymuffin:["Bunny Muffin",18.9,18.9], evileye:["Evil Eye",18.9,18.9],
+  jellybunny:["Jelly Bunny",18.9,18.9], mythmask:["Myth Mask",18.0,18.0], finepen:["Fine Pen",16.8,16.8], jinglebells:["Jingle Bells",16.6,16.6],
+  snowglobe:["Snow Globe",16.2,16.2], jollychimp:["Jolly Chimp",15.7,15.7], lightsword:["Light Sword",14.5,14.5], santahat:["Santa Hat",14.0,14.0],
+  moonpendant:["Moon Pendant",14.0,14.0], surgeboard:["Surge Board",14.0,14.0], snowmittens:["Snow Mittens",13.9,13.9], spyagaric:["Spy Agaric",13.5,13.5],
+  eternalcandle:["Eternal Candle",13.0,13.0], lushbouquet:["Lush Bouquet",12.5,12.5], holidaydrink:["Holiday Drink",12.4,12.4], swagbag:["Swag Bag",12.3,12.3],
+  cookieheart:["Cookie Heart",12.2,12.2], snoopdogg:["Snoop Dogg",12.1,12.1], gingercookie:["Ginger Cookie",12.1,12.1], springbasket:["Spring Basket",12.0,12.0],
+  faithamulet:["Faith Amulet",11.9,11.9], prettyposy:["Pretty Posy",11.9,11.9], inputkey:["Input Key",11.3,11.3], winterwreath:["Winter Wreath",11.0,11.0],
+  bowtie:["Bow Tie",10.9,10.9], creamybowl:["Creamy Bowl",10.9,10.9], restlessjar:["Restless Jar",10.9,10.9], cloverpin:["Clover Pin",10.8,10.8],
+  moussecake:["Mousse Cake",10.8,10.8], libertyfigure:["Liberty Figure",10.7,10.7], partysparkler:["Party Sparkler",10.7,10.7], witchhat:["Witch Hat",10.7,10.7],
+  hexpot:["Hex Pot",10.0,10.0], spicedwine:["Spiced Wine",9.89,9.89], timelessbook:["Timeless Book",9.85,9.85], freshsocks:["Fresh Socks",9.78,9.78],
+  homemadecake:["Homemade Cake",9.57,9.57], starnotepad:["Star Notepad",9.5,9.5], victorymedal:["Victory Medal",9.49,9.49], jackinthebox:["Jack-in-the-Box",9.41,9.41],
+  petsnake:["Pet Snake",9.34,9.34], deskcalendar:["Desk Calendar",9.3,9.3], stellarrocket:["Stellar Rocket",9.3,9.3], moneypot:["Money Pot",9.2,9.2],
+  candycane:["Candy Cane",9.14,9.14], happybrownie:["Happy Brownie",9.1,9.1], tamagadget:["Tama Gadget",9.07,9.07], hypnolollipop:["Hypno Lollipop",9.0,9.0],
+  jesterhat:["Jester Hat",9.0,9.0], xmasstocking:["Xmas Stocking",8.97,8.97], moodpack:["Mood Pack",8.79,8.79], bdaycandle:["B-Day Candle",8.69,8.69],
+  easteregg:["Easter Egg",8.57,8.57], icecream:["Ice Cream",8.54,8.54], bigyear:["Big Year",8.53,8.53], miragelamp:["Mirage Lamp",8.51,8.51],
+  chillflame:["Chill Flame",8.5,8.5], instantramen:["Instant Ramen",8.5,8.5], lolpop:["Lol Pop",8.5,8.5], poolfloat:["Pool Float",8.5,8.5],
+  snakebox:["Snake Box",8.5,8.5], lunarsnake:["Lunar Snake",8.49,8.49], vicecream:["Vice Cream",8.49,8.49], whipcupcake:["Whip Cupcake",8.49,8.49]
 };
 // Подарки, которых нет в запасе. Они только украшают ленту: в розыгрыше не участвуют, приложение помечает их для игрока.
 const EXTRA = {
-  plushpepe:'Plush Pepe', plushpepe2:'Plush Pepe', plushpepe3:'Plush Pepe', intelligencecup:'Intelligence Cup', algorithmcup:'Algorithm Cup', heartlocket:'Heart Locket', resistancedog:'Resistance Dog',
-  durovscap:"Durov's Cap", preciouspeach:'Precious Peach', scaredcat:'Scared Cat', heroichelmet:'Heroic Helmet', durovsglasses:"Durov's Glasses", westsidesign:'Westside Sign', nailbracelet:'Nail Bracelet',
-  mightyarm:'Mighty Arm', astralshard:'Astral Shard', hoarsehorse:'Hoarse Horse', iongem:'Ion Gem', perfumebottle:'Perfume Bottle', minioscar:'Mini Oscar', artisanbrick:'Artisan Brick', magicpotion:'Magic Potion',
-  swisswatch:'Swiss Watch', gemsignet:'Gem Signet', kissedfrog:'Kissed Frog', sharptongue:'Sharp Tongue', vintagecigar:'Vintage Cigar', bondedring:'Bonded Ring', nekohelmet:'Neko Helmet', genielamp:'Genie Lamp',
-  signetring:'Signet Ring', electricskull:'Electric Skull', eternalrose:'Eternal Rose', blingbinky:'Bling Binky', cupidcharm:'Cupid Charm', lovepotion:'Love Potion', ionicdryer:'Ionic Dryer', sleighbell:'Sleigh Bell',
-  skullflower:'Skull Flower', madpumpkin:'Mad Pumpkin', flyingbroom:'Flying Broom', luckylocket:'Lucky Locket', tophat:'Top Hat', sakuraflower:'Sakura Flower', jellybunny:'Jelly Bunny', finepen:'Fine Pen',
-  snowmittens:'Snow Mittens', eternalcandle:'Eternal Candle', moonpendant:'Moon Pendant', surgeboard:'Surge Board', spyagaric:'Spy Agaric', lushbouquet:'Lush Bouquet', holidaydrink:'Holiday Drink', bowtie:'Bow Tie',
-  faithamulet:'Faith Amulet', libertyfigure:'Liberty Figure', cookieheart:'Cookie Heart', moussecake:'Mousse Cake', witchhat:'Witch Hat', partysparkler:'Party Sparkler', prettyposy:'Pretty Posy', restlessjar:'Restless Jar',
-  cloverpin:'Clover Pin', hexpot:'Hex Pot', creamybowl:'Creamy Bowl', homemadecake:'Homemade Cake', timelessbook:'Timeless Book', deskcalendar:'Desk Calendar', starnotepad:'Star Notepad', spicedwine:'Spiced Wine',
-  moneypot:'Money Pot', freshsocks:'Fresh Socks', petsnake:'Pet Snake', bdaycandle:'B-Day Candle', miragelamp:'Mirage Lamp'
+  plushpepe:'Plush Pepe', plushpepe2:'Plush Pepe', plushpepe3:'Plush Pepe', intelligencecup:'Intelligence Cup', algorithmcup:'Algorithm Cup', heartlocket:'Heart Locket'
 };
 // Другие расцветки подарков для ленты: сколько картинок вида имя-1.webp есть у коллекции
 const LOOKS = Object.fromEntries([...'berrybox bunnymuffin candycane cookieheart crystalball electricskull eternalrose evileye genielamp hangingstar heroichelmet hexpot homemadecake hypnolollipop jellybunny jinglebells jollychimp kissedfrog lolpop lootbag lovecandle lowrider nekohelmet perfumebottle poolfloat preciouspeach rarebird recordplayer santahat scaredcat skystilettos snowglobe snowmittens swisswatch tamagadget toybear trappedheart voodoodoll whipcupcake witchhat'.split(' ').map(g => [g, 2]), ...'diamondring durovscap icecream mythmask sakuraflower vicecream'.split(' ').map(g => [g, 1])]);
-// Тематика: [название, цвета кейсов одной гаммы, [кейс, цена в звёздах при курсе START_RATE, 'главный подарок и остальные', 'только в ленте', обложка]]
+// Тематика: [название, цвета кейсов одной гаммы, [кейс, цена в звёздах при курсе START_RATE, 'главный подарок и остальные']]
 const SECTIONS = [
-  ['Новый год',['#2f7fe0','#5aa9ee','#2a5fc0','#86c3f5','#3b4fae'],[
-    ['Снежок',100,'santahat candycane xmasstocking bigyear lunarsnake snakebox','snowmittens holidaydrink partysparkler deskcalendar bdaycandle'],
-    ['Ёлка',200,'hangingstar winterwreath candycane vicecream xmasstocking gingercookie','sleighbell spicedwine eternalcandle holidaydrink snowmittens'],
-    ['Гирлянда',280,'jinglebells santahat snowglobe winterwreath gingercookie bigyear','partysparkler deskcalendar sleighbell homemadecake hoarsehorse'],
-    ['Полночь',450,'snowglobe jinglebells hangingstar recordplayer santahat winterwreath','swisswatch partysparkler spicedwine deskcalendar minioscar'],
-    ['Главный подарок',1060,'diamondring toybear skystilettos hangingstar jinglebells snowglobe','iongem astralshard sleighbell hoarsehorse preciouspeach']]],
-  ['Сладкое',['#f0609c','#ff94bb','#cf3f7e','#f9b3ca','#a93569'],[
-    ['Леденец',200,'lolpop hypnolollipop candycane icecream vicecream whipcupcake','creamybowl jellybunny cookieheart homemadecake'],
-    ['Пломбир',200,'icecream vicecream whipcupcake happybrownie lolpop hypnolollipop','creamybowl moussecake cookieheart bdaycandle'],
-    ['Кекс',200,'bunnymuffin whipcupcake happybrownie gingercookie icecream lolpop','homemadecake moussecake bdaycandle jellybunny restlessjar'],
-    ['Ягодный',350,'berrybox bunnymuffin gingercookie whipcupcake vicecream hypnolollipop','preciouspeach jellybunny cookieheart creamybowl'],
-    ['Кондитерская',800,'valentinebox berrybox bunnymuffin joyfulbundle inputkey gingercookie','preciouspeach homemadecake restlessjar moussecake']]],
-  ['Игрушки и лето',['#22b39a','#63d6bd','#128a7b','#97e3cf','#0f6f73'],[
-    ['Бассейн',100,'poolfloat icecream lolpop tamagadget instantramen victorymedal','surgeboard petsnake freshsocks libertyfigure'],
-    ['Детская',250,'tamagadget jackinthebox poolfloat jesterhat easteregg moodpack','petsnake freshsocks starnotepad finepen blingbinky'],
-    ['Обезьянка',280,'jollychimp snoopdogg jackinthebox lightsword tamagadget poolfloat','kissedfrog petsnake blingbinky resistancedog'],
-    ['Плюшевый',800,'toybear jollychimp snoopdogg lightsword bunnymuffin springbasket','plushpepe2 resistancedog scaredcat kissedfrog blingbinky'],
-    ['Райская птица',640,'rarebird poolfloat springbasket evileye recordplayer berrybox','kissedfrog surgeboard libertyfigure hoarsehorse sakuraflower']]],
-  ['Любовь',['#ff4b33','#ff8a75','#cf2b25','#ffb09f','#9d2226'],[
-    ['Записка',425,'lovecandle joyfulbundle lolpop icecream berrybox whipcupcake','lovepotion cookieheart starnotepad sakuraflower lushbouquet'],
-    ['Букет',700,'joyfulbundle lovecandle berrybox bunnymuffin valentinebox lolpop','lushbouquet prettyposy sakuraflower eternalrose cupidcharm'],
-    ['Свидание',710,'trappedheart lovecandle valentinebox joyfulbundle berrybox gingercookie','perfumebottle eternalrose spicedwine lovepotion luckylocket'],
-    ['Признание',1060,'skystilettos valentinebox trappedheart lovecandle joyfulbundle berrybox','heartlocket cupidcharm luckylocket eternalrose'],
-    ['Кольцо',1560,'diamondring skystilettos toybear trappedheart valentinebox lovecandle','bondedring gemsignet signetring heartlocket nailbracelet']]],
-  ['Магия',['#7a5ae0','#a58cf5','#5a3dc4','#c3b2fa','#4a3096'],[
-    ['Взгляд',400,'evileye mythmask snakebox chillflame easteregg hypnolollipop','spyagaric witchhat hexpot petsnake scaredcat'],
-    ['Факел',600,'chillflame evileye mythmask springbasket crystalball snakebox','flyingbroom madpumpkin eternalcandle hexpot skullflower'],
-    ['Предсказание',650,'crystalball evileye mythmask lovecandle springbasket jesterhat','genielamp miragelamp magicpotion moonpendant faithamulet'],
-    ['Паутина',850,'trappedheart crystalball rarebird evileye mythmask lovecandle','scaredcat electricskull skullflower witchhat magicpotion'],
-    ['Вуду',1270,'voodoodoll trappedheart rarebird crystalball evileye mythmask','madpumpkin scaredcat electricskull astralshard magicpotion']]],
-  ['Улица и люкс',['#e3a51f','#f3c95c','#bd7d14','#1c1c22','#93610f'],[
-    ['Лапша',150,'instantramen swagbag chillflame victorymedal stellarrocket tamagadget','moneypot freshsocks cloverpin timelessbook'],
-    ['Пластинка',650,'recordplayer snoopdogg snoopcigar swagbag lightsword inputkey','cloverpin ionicdryer tophat sharptongue bowtie'],
-    ['Лоурайдер',1130,'lowrider snoopcigar recordplayer rarebird snoopdogg toybear','westsidesign vintagecigar artisanbrick nekohelmet ionicdryer'],
-    ['Чёрная карта',3000,'lowrider lootbag voodoodoll diamondring skystilettos toybear','durovscap swisswatch mightyarm nailbracelet perfumebottle vintagecigar minioscar']]]
+  ['Новый год',['#3f8ef0','#1f9a5b','#c42e3a','#e0a11d','#33449e','#d8392f'],[
+    ['Снежок',165,'santahat snowmittens candycane xmasstocking bigyear lunarsnake snakebox holidaydrink deskcalendar'],
+    ['Ёлка',185,'hangingstar winterwreath candycane vicecream xmasstocking gingercookie snowmittens partysparkler bdaycandle'],
+    ['Глинтвейн',210,'sleighbell spicedwine gingercookie holidaydrink winterwreath homemadecake eternalcandle xmasstocking santahat'],
+    ['Гирлянда',260,'jinglebells snowglobe partysparkler santahat hangingstar stellarrocket bigyear snowmittens sleighbell'],
+    ['Полночь',290,'swisswatch snowglobe partysparkler sleighbell jinglebells hangingstar spicedwine deskcalendar recordplayer'],
+    ['Главный подарок',445,'hoarsehorse diamondring toybear sleighbell hangingstar jinglebells snowglobe santahat holidaydrink']]],
+  ['Сладкое',['#f0609c','#7cc9e8','#a8683f','#c98af0','#e03a5e','#f5935a'],[
+    ['Леденец',165,'hypnolollipop lolpop candycane icecream vicecream whipcupcake creamybowl jellybunny cookieheart'],
+    ['Пломбир',170,'creamybowl icecream vicecream whipcupcake happybrownie moussecake lolpop bdaycandle restlessjar'],
+    ['Торт',195,'homemadecake bdaycandle moussecake happybrownie whipcupcake cookieheart bunnymuffin creamybowl gingercookie'],
+    ['Кролик',230,'jellybunny bunnymuffin cookieheart homemadecake moussecake springbasket lolpop restlessjar easteregg'],
+    ['Ягодный',300,'berrybox jellybunny bunnymuffin valentinebox cookieheart moussecake creamybowl gingercookie hypnolollipop'],
+    ['Персик',360,'preciouspeach valentinebox berrybox bunnymuffin jellybunny restlessjar homemadecake cookieheart bdaycandle']]],
+  ['Игрушки и лето',['#27b6cf','#f2b21f','#e2483d','#3d7fe0','#58b53a','#12977f'],[
+    ['Бассейн',100,'poolfloat surgeboard icecream tamagadget instantramen freshsocks victorymedal libertyfigure petsnake'],
+    ['Детская',170,'tamagadget jackinthebox moodpack jesterhat easteregg freshsocks starnotepad poolfloat petsnake'],
+    ['Цирк',215,'jesterhat jackinthebox jollychimp tophat poolfloat snoopdogg springbasket bowtie victorymedal'],
+    ['Плюшевый',300,'toybear blingbinky jollychimp snoopdogg bunnymuffin springbasket surgeboard libertyfigure jackinthebox'],
+    ['Лягушка',285,'kissedfrog petsnake rarebird surgeboard jollychimp springbasket easteregg lightsword poolfloat'],
+    ['Райская птица',470,'rarebird kissedfrog blingbinky evileye recordplayer libertyfigure berrybox jollychimp springbasket']]],
+  ['Любовь',['#ff6f61','#d93a7c','#ef4f4f','#8f1f35','#ff3d5a','#b5173a'],[
+    ['Записка',220,'lovecandle joyfulbundle starnotepad cookieheart lushbouquet prettyposy berrybox lolpop spicedwine'],
+    ['Букет',310,'lushbouquet prettyposy sakuraflower joyfulbundle skullflower lovecandle eternalrose cookieheart springbasket'],
+    ['Амур',410,'cupidcharm lovepotion luckylocket valentinebox sakuraflower lovecandle joyfulbundle prettyposy lushbouquet'],
+    ['Свидание',525,'eternalrose perfumebottle trappedheart lovepotion valentinebox lovecandle skystilettos spicedwine berrybox'],
+    ['Признание',690,'skystilettos cupidcharm valentinebox trappedheart eternalrose lovepotion luckylocket joyfulbundle sakuraflower'],
+    ['Кольцо',1140,'diamondring bondedring signetring eternalrose skystilettos gemsignet cupidcharm trappedheart luckylocket']]],
+  ['Магия',['#7a5ae0','#4f9b3c','#4a49c9','#56346f','#c2459c','#8d2bd1'],[
+    ['Взгляд',185,'evileye mythmask snakebox chillflame spyagaric hexpot witchhat miragelamp easteregg'],
+    ['Котёл',230,'hexpot witchhat spyagaric madpumpkin flyingbroom eternalcandle chillflame petsnake moonpendant'],
+    ['Предсказание',270,'crystalball moonpendant miragelamp mythmask evileye faithamulet eternalcandle skullflower timelessbook'],
+    ['Паутина',435,'electricskull trappedheart skullflower madpumpkin crystalball mythmask witchhat flyingbroom evileye'],
+    ['Джинн',425,'genielamp magicpotion miragelamp crystalball electricskull faithamulet moonpendant lovepotion mythmask'],
+    ['Вуду',840,'voodoodoll magicpotion electricskull genielamp madpumpkin skullflower trappedheart crystalball flyingbroom']]],
+  ['Улица',['#f0701f','#3c9bd6','#2f9e4a','#d84f8c','#8a5430','#e0452b'],[
+    ['Лапша',160,'instantramen swagbag chillflame moneypot tamagadget freshsocks stellarrocket victorymedal snoopdogg'],
+    ['Тетрадь',180,'starnotepad finepen timelessbook deskcalendar inputkey cloverpin bowtie moodpack happybrownie'],
+    ['Клевер',240,'cloverpin luckylocket moneypot tophat bowtie inputkey faithamulet lightsword swagbag'],
+    ['Пластинка',335,'recordplayer ionicdryer snoopdogg snoopcigar lightsword swagbag finepen tophat inputkey'],
+    ['Сигара',465,'vintagecigar snoopcigar sharptongue recordplayer tophat ionicdryer bowtie finepen snoopdogg'],
+    ['Лоурайдер',705,'lowrider nekohelmet sharptongue vintagecigar snoopcigar ionicdryer recordplayer tophat snoopdogg']]],
+  ['Люкс',['#d99a1c','#e78fb0','#b8860f','#2f6e8f','#9a5a2c','#26262e'],[
+    ['Печатка',690,'gemsignet signetring bondedring diamondring luckylocket cupidcharm ionicdryer bowtie skystilettos'],
+    ['Аромат',1180,'perfumebottle skystilettos magicpotion eternalrose cupidcharm ionicdryer lovepotion gemsignet toybear'],
+    ['Премия',2000,'minioscar artisanbrick iongem swisswatch nekohelmet rarebird bondedring genielamp vintagecigar'],
+    ['Часы',2050,'swisswatch iongem perfumebottle gemsignet voodoodoll diamondring signetring blingbinky sharptongue'],
+    ['Сумка',2250,'lootbag lowrider perfumebottle swisswatch minioscar gemsignet skystilettos diamondring toybear'],
+    ['Чёрная карта',3900,'nailbracelet lootbag mightyarm astralshard lowrider iongem artisanbrick swisswatch voodoodoll']]],
+  ['Легенды',['#1f7ad1','#b0392c','#e5801f','#39424f','#d41f4c','#0f9a72'],[
+    ['Очки',4500,'durovsglasses westsidesign mightyarm astralshard hoarsehorse nailbracelet lowrider iongem artisanbrick'],
+    ['Шлем',3900,'heroichelmet astralshard mightyarm lootbag westsidesign hoarsehorse nekohelmet minioscar perfumebottle'],
+    ['Кот',3800,'scaredcat preciouspeach heroichelmet durovsglasses nailbracelet lootbag magicpotion voodoodoll kissedfrog'],
+    ['Кепка',5450,'durovscap resistancedog scaredcat durovsglasses westsidesign mightyarm hoarsehorse lowrider swisswatch'],
+    ['Пёс',3600,'resistancedog hoarsehorse kissedfrog scaredcat preciouspeach heroichelmet durovsglasses nailbracelet toybear'],
+    ['Легенда',7750,'preciouspeach durovscap scaredcat resistancedog heroichelmet durovsglasses westsidesign mightyarm astralshard']]]
 ];
 // Фоны ваших подарков, цвета взяты с Fragment: [название, центр, край]
 const BACKDROPS = [

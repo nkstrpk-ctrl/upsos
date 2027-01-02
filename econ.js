@@ -17,7 +17,7 @@ const back = c => c.farm ? FARM_BACK * c.farm : bear(c) ? BEAR.worth : c.price >
 
 // Кейс «Фарм»: 20 звёзд, в нём все подарки из всех кейсов. Чаще всего выпадают звёзды, по 5 за каждые 20 поставленных.
 // Буст умножает и цену, и звёзды. Второе число: насколько редкие дорогие подарки, с бустом они выпадают чаще. Возврат у всех бустов 70%, как в кейсах.
-const FARM_PRICE = 20, FARM_BACK = 5, BOOSTS = [[1, -1.6], [2, -1.5], [3, -1.4], [5, -1.2], [10, -.8], [20, -.3], [50, .4], [100, 1]];
+const FARM_PRICE = 20, FARM_BACK = 5, BOOSTS = [[1, -1.45], [2, -1.4], [3, -1.35], [5, -1.25], [10, -1], [20, -.65], [50, -.15], [100, .25]];
 const HALF_P = .3; // шанс на дорогой подарок в «Это или это»
 const HALF_COLORS = ['#e2761b', '#c9303e', '#2f6fd6', '#1a9a8c', '#6a4bd0', '#c79a12', '#e0528c'];
 // Цена округляется: до 5 звёзд у дешёвых, до 10 и 50 у дорогих
@@ -34,7 +34,7 @@ function game(rate) {
     if (!(win > 0 && win < 1)) throw new Error(`Кейс «${name}»: при такой цене возврат ${rtpOf({ name }) * 100}% невозможен`);
     return { name, price, color, win, gifts: gifts.map((g, i) => ({ g, p: win * w[i] / sw })).sort((a, b) => val(b.g) - val(a.g)), main: gifts[0], side: gifts.slice(1, 5) };
   };
-  const CASES = SECTIONS.flatMap(([sec, colors, list]) => list.map(([n, p, g, show, face], i) => ({ ...build(n, p, g.split(' '), colors[i]), sec, show: show.split(' '), face })));
+  const CASES = SECTIONS.flatMap(([sec, colors, list]) => list.map(([n, p, g, show = '', face], i) => ({ ...build(n, p, g.split(' '), colors[i]), sec, show: show ? show.split(' ') : [], face })));
   // Это или это: с шансом 30% главный подарок, с шансом 70% второй, намного дешевле. Цена такая, чтобы возвращалось столько же, сколько в остальных кейсах.
   const FIFTY = PAIRS.map(([g, small], i) => {
     const price = Math.round((HALF_P * val(g) + (1 - HALF_P) * val(small)) / CASE_RTP);

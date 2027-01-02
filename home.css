@@ -141,3 +141,12 @@ section:has(>.grid>.it){margin-top:26px}
 .btr{position:relative;height:48px;border-radius:14px;background:#2a2328;overflow:hidden;cursor:pointer;touch-action:none}.btr u{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#2f9f63,#7fd28a)}.btr i{position:absolute;top:5px;bottom:5px;width:2px;margin-left:-1px;border-radius:2px;background:#ffffff40}.btr i.on{top:0;bottom:0;width:6px;margin-left:-3px;background:#fff}
 .bls{position:relative;height:30px;max-width:444px;margin:4px auto 0;width:calc(100% - 116px)}.bls button{position:absolute;top:0;translate:-50% 0;padding:5px 2px;font-weight:700;font-size:14px;color:#a39a9c}.bls .on{color:#fff;font-size:16px;z-index:1}.bls .near{visibility:hidden}
 @media(max-width:379px){.bls button{font-size:12px}.bls .on{font-size:14px}#dlg:has(.bst) .cbar.one .uis button{width:38px}#dlg:has(.bst) .cbar.one{gap:8px}}
+/* Новые темы и ровные полки */
+.c-street{--cb:#4a2108;--ac:#ffb36b;--eh:12px}.c-street::before{height:12px;background:linear-gradient(90deg,#ffb45e 60%,#0000 0) 0 4px/44px 4px repeat-x,#1b1009}
+.c-lux{--cb:#33270a;--ac:#f7d27a}.c-lux::before{height:10px;background:linear-gradient(#f2c45a 3px,#1c1710 3px 6px,#f2c45a 6px 7px,#1c1710 7px)}
+.c-legend{--cb:#06392c;--ac:#6ff0c8;--eh:10px}.c-legend::before{height:10px;background:linear-gradient(90deg,#6ff0c8,#ffd34d,#6ff0c8)}
+#main :is(.c-sweet,.c-love,.c-lux,.c-ny,.c-summer,.c-magic,.c-street,.c-legend) .rail .it:first-child{flex-basis:auto}
+#main .chap .rail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;overflow:visible;margin:0;padding:0}
+@media(min-width:760px){#main .chap .rail{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#main#main .chap .it{width:auto;min-width:0}
+#main .chap .it .bx{filter:drop-shadow(0 10px 14px #0006)}
